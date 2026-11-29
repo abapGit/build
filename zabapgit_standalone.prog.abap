@@ -37539,6 +37539,12 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( ' * Common functions' ).
     lo_buf->add( ' **********************************************************/' ).
     lo_buf->add( '' ).
+    lo_buf->add( '// Show a filter or menu icon as on (blue) or off (grey)' ).
+    lo_buf->add( 'function setIconActive(icon, isActive) {' ).
+    lo_buf->add( '  icon.classList.remove(isActive ? "grey" : "blue");' ).
+    lo_buf->add( '  icon.classList.add(isActive ? "blue" : "grey");' ).
+    lo_buf->add( '}' ).
+    lo_buf->add( '' ).
     lo_buf->add( '// Output text to the debug div' ).
     lo_buf->add( 'function debugOutput(text, dstID) {' ).
     lo_buf->add( '  var stdout    = document.getElementById(dstID || "debug-output");' ).
@@ -38150,8 +38156,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  this.isOnlyFavoritesDisplayed = false;' ).
     lo_buf->add( '  this.detailCssClass           = findStyleSheetByName(".repo-overview .ro-detail");' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  var icon = document.getElementById("icon-filter-detail");' ).
-    lo_buf->add( '  this.toggleFilterIcon(icon, this.isDetailsDisplayed);' ).
+    lo_buf->add( '  setIconActive(document.getElementById("icon-filter-detail"), this.isDetailsDisplayed);' ).
     lo_buf->add( '  this.registerRowSelection();' ).
     lo_buf->add( '  this.registerKeyboardShortcuts();' ).
     lo_buf->add( '}' ).
@@ -38375,18 +38380,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '' ).
     lo_buf->add( '    this.detailCssClass.style.display = this.isDetailsDisplayed ? "" : "none";' ).
     lo_buf->add( '' ).
-    lo_buf->add( '    var icon = document.getElementById("icon-filter-detail");' ).
-    lo_buf->add( '    this.toggleFilterIcon(icon, this.isDetailsDisplayed);' ).
-    lo_buf->add( '  }' ).
-    lo_buf->add( '};' ).
-    lo_buf->add( '' ).
-    lo_buf->add( 'RepoOverViewHelper.prototype.toggleFilterIcon = function(icon, isEnabled) {' ).
-    lo_buf->add( '  if (isEnabled) {' ).
-    lo_buf->add( '    icon.classList.remove("grey");' ).
-    lo_buf->add( '    icon.classList.add("blue");' ).
-    lo_buf->add( '  } else {' ).
-    lo_buf->add( '    icon.classList.remove("blue");' ).
-    lo_buf->add( '    icon.classList.add("grey");' ).
+    lo_buf->add( '    setIconActive(document.getElementById("icon-filter-detail"), this.isDetailsDisplayed);' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
@@ -38847,7 +38841,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  var nodeA    = target;' ).
     lo_buf->add( '  var nodeLi   = target.parentNode;' ).
     lo_buf->add( '  var nodeIcon = target.children[0];' ).
-    lo_buf->add( '  if (!nodeIcon.classList.contains("icon")) return;' ).
+    lo_buf->add( '  if (!nodeIcon || !nodeIcon.classList.contains("icon")) return;' ).
     lo_buf->add( '' ).
     lo_buf->add( '  // Node updates' ).
     lo_buf->add( '  var option   = nodeA.innerText;' ).
@@ -38858,15 +38852,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  e.preventDefault();' ).
     lo_buf->add( '  var newState = oldState !== "X";' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  if (newState) {' ).
-    lo_buf->add( '    nodeIcon.classList.remove("grey");' ).
-    lo_buf->add( '    nodeIcon.classList.add("blue");' ).
-    lo_buf->add( '    nodeLi.setAttribute("data-check", "X");' ).
-    lo_buf->add( '  } else {' ).
-    lo_buf->add( '    nodeIcon.classList.remove("blue");' ).
-    lo_buf->add( '    nodeIcon.classList.add("grey");' ).
-    lo_buf->add( '    nodeLi.setAttribute("data-check", "");' ).
-    lo_buf->add( '  }' ).
+    lo_buf->add( '  setIconActive(nodeIcon, newState);' ).
+    lo_buf->add( '  nodeLi.setAttribute("data-check", newState ? "X" : "");' ).
     lo_buf->add( '' ).
     lo_buf->add( '  // Action callback, special handling for "Only My Changes"' ).
     lo_buf->add( '  if (option === "Only my changes") {' ).
@@ -38928,10 +38915,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( 'DiffHelper.prototype.onFilterOnlyMyChanges = function(username, state) {' ).
     lo_buf->add( '  this.applyOnlyMyChangesFilter(username, state);' ).
     lo_buf->add( '  // apply logic on Changed By list items' ).
-    lo_buf->add( '  var changedByListItems = Array.prototype.slice.call(document.querySelectorAll("[data-aux*=changed-by]"));' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '  changedByListItems' ).
-    lo_buf->add( '    .map(function(item) {' ).
+    lo_buf->add( '  document.querySelectorAll("[data-aux*=changed-by]")' ).
+    lo_buf->add( '    .forEach(function(item) {' ).
     lo_buf->add( '      var nodeIcon = item.children[0].children[0];' ).
     lo_buf->add( '' ).
     lo_buf->add( '      if (state === true && item.innerText !== username) {' ).
@@ -38944,8 +38929,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '        item.setAttribute("data-check", "X");' ).
     lo_buf->add( '' ).
     lo_buf->add( '        if (nodeIcon) {' ).
-    lo_buf->add( '          nodeIcon.classList.remove("grey");' ).
-    lo_buf->add( '          nodeIcon.classList.add("blue");' ).
+    lo_buf->add( '          setIconActive(nodeIcon, true);' ).
     lo_buf->add( '        }' ).
     lo_buf->add( '      }' ).
     lo_buf->add( '    });' ).
@@ -162807,8 +162791,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-11-27T21:12:51.125Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-11-27T21:12:51.125Z`.
+* abapmerge 0.16.10 - 2026-11-29T14:27:17.306Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-11-29T14:27:17.306Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
