@@ -12413,6 +12413,12 @@ CLASS zcl_abapgit_objects_activation DEFINITION
 
   PUBLIC SECTION.
 
+    TYPES:
+      BEGIN OF ty_ddl,
+        ddlname TYPE c LENGTH 40,
+      END OF ty_ddl,
+      ty_ddls TYPE STANDARD TABLE OF ty_ddl WITH DEFAULT KEY.
+
     CLASS-METHODS add
       IMPORTING
         !iv_type       TYPE trobjtype
@@ -12433,6 +12439,10 @@ CLASS zcl_abapgit_objects_activation DEFINITION
       RAISING
         zcx_abapgit_exception .
     CLASS-METHODS clear .
+    CLASS-METHODS update_where_used_ddls
+      IMPORTING
+        !it_ddls TYPE ty_ddls
+        !ii_log  TYPE REF TO zif_abapgit_log OPTIONAL .
     CLASS-METHODS is_ddic_type
       IMPORTING
         !iv_obj_type     TYPE trobjtype
@@ -12474,6 +12484,8 @@ CLASS zcl_abapgit_objects_activation DEFINITION
       gt_classes TYPE STANDARD TABLE OF ty_classes WITH DEFAULT KEY .
     CLASS-DATA:
       gt_objects TYPE TABLE OF dwinactiv .
+    CLASS-DATA:
+      gt_ddls TYPE ty_ddls .
 
     CLASS-METHODS update_where_used
       IMPORTING
@@ -120683,7 +120695,9 @@ CLASS zcl_abapgit_object_ddls IMPLEMENTATION.
       ls_deltab   TYPE dcdeltb,
       lt_gentab   TYPE TABLE OF dcgentb,
       lv_rc       TYPE sy-subrc,
-      lv_logname  TYPE ddmass-logname.
+      lv_logname  TYPE ddmass-logname,
+      lt_ddls     TYPE zcl_abapgit_objects_activation=>ty_ddls,
+      ls_ddl      LIKE LINE OF lt_ddls.
 
     " CL_DD_DDL_HANDLER->DELETE does not work for CDS views that reference other views
     " To drop any views regardless of reference, we use delnoref = false
@@ -120732,6 +120746,13 @@ CLASS zcl_abapgit_object_ddls IMPLEMENTATION.
         p_operation   = 'DELETE'
       EXCEPTIONS
         OTHERS        = 0.
+
+    " Mass deletion does not clean up the DDLS where-used index (DDLS_RIS_INDEX)
+    ls_ddl-ddlname = ms_item-obj_name.
+    APPEND ls_ddl TO lt_ddls.
+    zcl_abapgit_objects_activation=>update_where_used_ddls(
+      it_ddls = lt_ddls
+      ii_log  = ii_log ).
 
   ENDMETHOD.
   METHOD zif_abapgit_object~deserialize.
@@ -140379,6 +140400,7 @@ CLASS zcl_abapgit_objects_activation IMPLEMENTATION.
 * class CL_WB_ACTIVATION_WORK_AREA
 
     FIELD-SYMBOLS: <ls_object>  TYPE dwinactiv,
+                   <ls_ddls>    LIKE LINE OF gt_ddls,
                    <ls_classes> LIKE LINE OF gt_classes.
 
     IF ( iv_type = 'CLAS' OR iv_type = 'INTF' ) AND iv_force_clif = abap_false.
@@ -140390,6 +140412,12 @@ CLASS zcl_abapgit_objects_activation IMPLEMENTATION.
       <ls_object>-object     = iv_type.
       <ls_object>-obj_name   = iv_name.
       <ls_object>-delet_flag = iv_delete.
+    ENDIF.
+
+    " Mass activation does not write the DDLS where-used index (DDLS_RIS_INDEX)
+    IF iv_type = 'DDLS'.
+      APPEND INITIAL LINE TO gt_ddls ASSIGNING <ls_ddls>.
+      <ls_ddls>-ddlname = iv_name.
     ENDIF.
 
   ENDMETHOD.
@@ -140483,6 +140511,7 @@ CLASS zcl_abapgit_objects_activation IMPLEMENTATION.
   METHOD clear.
     CLEAR gt_objects.
     CLEAR gt_classes.
+    CLEAR gt_ddls.
   ENDMETHOD.
   METHOD get_ddic_type.
 
@@ -140637,6 +140666,36 @@ CLASS zcl_abapgit_objects_activation IMPLEMENTATION.
           is_item = ls_item ).
       ENDIF.
     ENDLOOP.
+
+    update_where_used_ddls(
+      it_ddls = gt_ddls
+      ii_log  = ii_log ).
+    CLEAR gt_ddls.
+
+  ENDMETHOD.
+  METHOD update_where_used_ddls.
+
+    " Same call as the after-import program SAPRSEUT (form handle_index_for_ddl_sources).
+    " Handles created, changed and deleted DDLS.
+    " Dynamic, since the DDLS RIS index does not exist on every release.
+    DATA lx_error TYPE REF TO cx_root.
+
+    IF it_ddls IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    TRY.
+        CALL METHOD ('CL_WB_DDLS_RIS_INDEXER')=>('UPDATE_INDEX_FOR_MULTIPLE_DDLS')
+          EXPORTING
+            ddl_names = it_ddls.
+      CATCH cx_sy_dyn_call_error.
+        " Index API not available on this release
+        RETURN.
+      CATCH cx_root INTO lx_error.
+        IF ii_log IS BOUND.
+          ii_log->add_warning( |Error updating where-used list for DDL sources: { lx_error->get_text( ) }| ).
+        ENDIF.
+    ENDTRY.
 
   ENDMETHOD.
   METHOD use_new_activation_logic.
@@ -162913,8 +162972,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-01T14:50:02.768Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-01T14:50:02.768Z`.
+* abapmerge 0.16.10 - 2026-12-01T14:56:12.615Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-01T14:56:12.615Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
