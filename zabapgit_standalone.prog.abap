@@ -80924,6 +80924,17 @@ CLASS zcl_abapgit_objects_program IMPLEMENTATION.
         zcx_abapgit_exception=>raise_t100( ).
       ENDIF.
 
+      " On older releases, RPY_DYNPRO_READ_NATIVE ignores sy-subrc of its D020T read: a screen without
+      " description in its original language gets the description read last in the same session.
+      " Newer releases have this fixed in the standard
+      SELECT SINGLE dtxt FROM d020t INTO ls_header-descript
+        WHERE prog = iv_program_name
+        AND dynr = <ls_d020s>-dnum
+        AND lang = ls_header-language.
+      IF sy-subrc <> 0.
+        CLEAR ls_header-descript.
+      ENDIF.
+
       "#2746: we need the dynpro fields in internal format:
       FREE lt_fieldlist_int.
 
@@ -163379,8 +163390,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-02T16:22:47.990Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-02T16:22:47.990Z`.
+* abapmerge 0.16.10 - 2026-12-02T22:21:23.224Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-02T22:21:23.224Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
