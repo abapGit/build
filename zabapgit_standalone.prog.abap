@@ -95317,6 +95317,7 @@ CLASS zcl_abapgit_object_sprx IMPLEMENTATION.
 
     rs_data = cl_proxy_db=>load(
       inactive               = abap_false
+      iterative              = abap_false
       ids                    = lt_ids
       generating_application = ls_hdr-gen_appl
       packages               = lt_packages ).
@@ -163400,8 +163401,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-04T14:13:44.987Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-04T14:13:44.987Z`.
+* abapmerge 0.16.10 - 2026-12-05T18:14:13.105Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-05T18:14:13.105Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
