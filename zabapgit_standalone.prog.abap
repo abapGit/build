@@ -5569,6 +5569,13 @@ INTERFACE zif_abapgit_longtexts .
     END OF ty_longtext .
   TYPES:
     ty_longtexts TYPE STANDARD TABLE OF ty_longtext WITH NON-UNIQUE DEFAULT KEY .
+  TYPES:
+    BEGIN OF ty_longtext_id,
+      id   TYPE dokil-id,
+      name TYPE string,
+    END OF ty_longtext_id .
+  TYPES:
+    ty_longtext_ids TYPE STANDARD TABLE OF ty_longtext_id WITH NON-UNIQUE DEFAULT KEY .
 
   METHODS changed_by
     IMPORTING
@@ -5589,6 +5596,14 @@ INTERFACE zif_abapgit_longtexts .
       !io_i18n_params     TYPE REF TO zcl_abapgit_i18n_params
     RETURNING
       VALUE(rt_longtexts) TYPE ty_longtexts
+    RAISING
+      zcx_abapgit_exception .
+  METHODS serialize_multiple
+    IMPORTING
+      !iv_object_name  TYPE clike
+      !it_longtext_ids TYPE ty_longtext_ids
+      !ii_xml          TYPE REF TO zif_abapgit_xml_output
+      !io_i18n_params  TYPE REF TO zcl_abapgit_i18n_params
     RAISING
       zcx_abapgit_exception .
   METHODS serialize_aff
@@ -14706,6 +14721,7 @@ CLASS zcl_abapgit_longtexts DEFINITION
         !it_dokil           TYPE zif_abapgit_definitions=>ty_dokil_tt
         !iv_main_lang_only  TYPE abap_bool DEFAULT abap_false
         !iv_clear_fields    TYPE abap_bool DEFAULT abap_true
+        !io_i18n_params     TYPE REF TO zcl_abapgit_i18n_params OPTIONAL
       RETURNING
         VALUE(rt_longtexts) TYPE zif_abapgit_longtexts=>ty_longtexts
       RAISING
@@ -14715,12 +14731,41 @@ CLASS zcl_abapgit_longtexts DEFINITION
     CONSTANTS c_docu_state_active TYPE dokstate VALUE 'A' ##NO_TEXT.
     CONSTANTS c_docu_type_general TYPE dokil-typ VALUE 'E' ##NO_TEXT.
 
+    TYPES:
+      ty_id_range TYPE RANGE OF dokil-id,
+      BEGIN OF ty_dokil_by_id,
+        id    TYPE dokil-id,
+        name  TYPE string,
+        dokil TYPE zif_abapgit_definitions=>ty_dokil_tt,
+      END OF ty_dokil_by_id,
+      ty_dokil_by_id_tt TYPE STANDARD TABLE OF ty_dokil_by_id WITH DEFAULT KEY.
+
     METHODS escape_name
       IMPORTING
         !iv_longtext_id  TYPE dokil-id
         !iv_object_name  TYPE clike
       RETURNING
         VALUE(rv_object) TYPE dokil-object.
+    METHODS filter_dokil
+      IMPORTING
+        !io_i18n_params    TYPE REF TO zcl_abapgit_i18n_params OPTIONAL
+        !iv_main_lang_only TYPE abap_bool DEFAULT abap_false
+      CHANGING
+        !ct_dokil          TYPE zif_abapgit_definitions=>ty_dokil_tt.
+    METHODS select_dokil
+      IMPORTING
+        !it_id_range       TYPE ty_id_range
+        !iv_object         TYPE dokil-object
+        !io_i18n_params    TYPE REF TO zcl_abapgit_i18n_params OPTIONAL
+        !iv_main_lang_only TYPE abap_bool DEFAULT abap_false
+      RETURNING
+        VALUE(rt_dokil)    TYPE zif_abapgit_definitions=>ty_dokil_tt.
+    METHODS split_by_id
+      IMPORTING
+        !it_longtext_ids TYPE zif_abapgit_longtexts=>ty_longtext_ids
+        !it_dokil        TYPE zif_abapgit_definitions=>ty_dokil_tt
+      RETURNING
+        VALUE(rt_split)  TYPE ty_dokil_by_id_tt.
 ENDCLASS.
 CLASS zcl_abapgit_lxe_texts DEFINITION
   FINAL
@@ -15676,6 +15721,12 @@ CLASS zcl_abapgit_objects_super DEFINITION
       IMPORTING
         !iv_longtext_id TYPE dokil-id OPTIONAL
         !it_dokil       TYPE zif_abapgit_definitions=>ty_dokil_tt OPTIONAL
+      RAISING
+        zcx_abapgit_exception .
+    METHODS serialize_longtexts_multiple
+      IMPORTING
+        !ii_xml          TYPE REF TO zif_abapgit_xml_output
+        !it_longtext_ids TYPE zif_abapgit_longtexts=>ty_longtext_ids
       RAISING
         zcx_abapgit_exception .
     METHODS deserialize_longtexts
@@ -79956,6 +80007,15 @@ CLASS zcl_abapgit_objects_super IMPLEMENTATION.
       it_dokil         = it_dokil
       io_files         = mo_files ).
   ENDMETHOD.
+  METHOD serialize_longtexts_multiple.
+
+    zcl_abapgit_factory=>get_longtexts( )->serialize_multiple(
+      iv_object_name  = ms_item-obj_name
+      it_longtext_ids = it_longtext_ids
+      io_i18n_params  = mo_i18n_params
+      ii_xml          = ii_xml ).
+
+  ENDMETHOD.
   METHOD set_abap_language_version.
 
     " This method is used during deserializing of objects
@@ -108958,7 +109018,9 @@ CLASS zcl_abapgit_object_intf IMPLEMENTATION.
       lt_langu_additional          TYPE zif_abapgit_lang_definitions=>ty_langus,
       lt_i18n_file                 TYPE zif_abapgit_i18n_file=>ty_table_of,
       lo_i18n_file                 TYPE REF TO zif_abapgit_i18n_file,
-      lt_languages_for_translation TYPE zif_abapgit_definitions=>ty_languages.
+      lt_languages_for_translation TYPE zif_abapgit_definitions=>ty_languages,
+      lt_longtext_ids              TYPE zif_abapgit_longtexts=>ty_longtext_ids,
+      ls_longtext_id               LIKE LINE OF lt_longtext_ids.
 
     ls_clskey-clsname = ms_item-obj_name.
 
@@ -109013,20 +109075,21 @@ CLASS zcl_abapgit_object_intf IMPLEMENTATION.
       io_xml->add( iv_name = 'I18N_LINES'
                    ig_data = ls_intf-docu-i18n_lines ).
 
-      serialize_longtexts(
-        ii_xml           = io_xml
-        iv_longtext_name = c_longtext_name-attributes
-        iv_longtext_id   = c_longtext_id-attributes ).
+      ls_longtext_id-id   = c_longtext_id-attributes.
+      ls_longtext_id-name = c_longtext_name-attributes.
+      APPEND ls_longtext_id TO lt_longtext_ids.
 
-      serialize_longtexts(
-        ii_xml           = io_xml
-        iv_longtext_name = c_longtext_name-methods
-        iv_longtext_id   = c_longtext_id-methods ).
+      ls_longtext_id-id   = c_longtext_id-methods.
+      ls_longtext_id-name = c_longtext_name-methods.
+      APPEND ls_longtext_id TO lt_longtext_ids.
 
-      serialize_longtexts(
-        ii_xml           = io_xml
-        iv_longtext_name = c_longtext_name-events
-        iv_longtext_id   = c_longtext_id-events ).
+      ls_longtext_id-id   = c_longtext_id-events.
+      ls_longtext_id-name = c_longtext_name-events.
+      APPEND ls_longtext_id TO lt_longtext_ids.
+
+      serialize_longtexts_multiple(
+        ii_xml          = io_xml
+        it_longtext_ids = lt_longtext_ids ).
 
     ENDIF.
 
@@ -122567,11 +122630,13 @@ CLASS zcl_abapgit_object_clas IMPLEMENTATION.
   ENDMETHOD.
   METHOD serialize_docu.
 
-    DATA: lt_lines      TYPE tlinetab,
-          lv_object     TYPE dokhl-object,
-          lv_langu      TYPE sy-langu,
-          lt_i18n_lines TYPE zif_abapgit_lang_definitions=>ty_i18n_lines,
-          ls_i18n_lines TYPE zif_abapgit_lang_definitions=>ty_i18n_line.
+    DATA: lt_lines        TYPE tlinetab,
+          lv_object       TYPE dokhl-object,
+          lv_langu        TYPE sy-langu,
+          lt_i18n_lines   TYPE zif_abapgit_lang_definitions=>ty_i18n_lines,
+          ls_i18n_lines   TYPE zif_abapgit_lang_definitions=>ty_i18n_line,
+          lt_longtext_ids TYPE zif_abapgit_longtexts=>ty_longtext_ids,
+          ls_longtext_id  LIKE LINE OF lt_longtext_ids.
 
     lv_object = iv_clsname.
 
@@ -122606,25 +122671,25 @@ CLASS zcl_abapgit_object_clas IMPLEMENTATION.
     ii_xml->add( iv_name = 'I18N_LINES'
                  ig_data = lt_i18n_lines ).
 
-    serialize_longtexts(
-      ii_xml           = ii_xml
-      iv_longtext_name = c_longtext_name-attributes
-      iv_longtext_id   = c_longtext_id-attributes ).
+    ls_longtext_id-id   = c_longtext_id-attributes.
+    ls_longtext_id-name = c_longtext_name-attributes.
+    APPEND ls_longtext_id TO lt_longtext_ids.
 
-    serialize_longtexts(
-      ii_xml           = ii_xml
-      iv_longtext_name = c_longtext_name-methods
-      iv_longtext_id   = c_longtext_id-methods ).
+    ls_longtext_id-id   = c_longtext_id-methods.
+    ls_longtext_id-name = c_longtext_name-methods.
+    APPEND ls_longtext_id TO lt_longtext_ids.
 
-    serialize_longtexts(
-      ii_xml           = ii_xml
-      iv_longtext_name = c_longtext_name-events
-      iv_longtext_id   = c_longtext_id-events ).
+    ls_longtext_id-id   = c_longtext_id-events.
+    ls_longtext_id-name = c_longtext_name-events.
+    APPEND ls_longtext_id TO lt_longtext_ids.
 
-    serialize_longtexts(
-      ii_xml           = ii_xml
-      iv_longtext_name = c_longtext_name-types
-      iv_longtext_id   = c_longtext_id-types ).
+    ls_longtext_id-id   = c_longtext_id-types.
+    ls_longtext_id-name = c_longtext_name-types.
+    APPEND ls_longtext_id TO lt_longtext_ids.
+
+    serialize_longtexts_multiple(
+      ii_xml          = ii_xml
+      it_longtext_ids = lt_longtext_ids ).
 
   ENDMETHOD.
   METHOD serialize_sotr.
@@ -128109,10 +128174,29 @@ CLASS zcl_abapgit_longtexts IMPLEMENTATION.
       with = '#_'
       occ  = 0 ).
   ENDMETHOD.
+  METHOD filter_dokil.
+
+    DATA: lv_main_language   TYPE sy-langu,
+          lt_language_filter TYPE zif_abapgit_environment=>ty_system_language_filter.
+
+    IF io_i18n_params IS BOUND AND io_i18n_params->ms_params-main_language_only = abap_true.
+      lv_main_language = io_i18n_params->ms_params-main_language.
+      DELETE ct_dokil WHERE langu <> lv_main_language.
+    ELSEIF io_i18n_params IS BOUND.
+      lv_main_language = io_i18n_params->ms_params-main_language.
+      lt_language_filter = io_i18n_params->build_language_filter( ).
+      DELETE ct_dokil WHERE langu NOT IN lt_language_filter AND langu <> lv_main_language.
+    ELSEIF iv_main_lang_only = abap_true.
+      DELETE ct_dokil WHERE masterlang <> abap_true.
+    ENDIF.
+
+  ENDMETHOD.
   METHOD read.
 
     DATA: ls_longtext TYPE zif_abapgit_longtexts=>ty_longtext,
           lv_object   TYPE dokil-object,
+          lt_id_range TYPE ty_id_range,
+          ls_id_range TYPE LINE OF ty_id_range,
           lt_dokil    TYPE zif_abapgit_definitions=>ty_dokil_tt.
 
     FIELD-SYMBOLS: <ls_dokil> LIKE LINE OF lt_dokil.
@@ -128128,26 +128212,24 @@ CLASS zcl_abapgit_longtexts IMPLEMENTATION.
     IF lines( it_dokil ) > 0.
 
       lt_dokil = it_dokil.
-
-      IF iv_main_lang_only = abap_true.
-        DELETE lt_dokil WHERE masterlang <> abap_true.
-      ENDIF.
+      filter_dokil(
+        EXPORTING
+          io_i18n_params    = io_i18n_params
+          iv_main_lang_only = iv_main_lang_only
+        CHANGING
+          ct_dokil          = lt_dokil ).
 
     ELSEIF iv_longtext_id IS NOT INITIAL.
-      IF iv_main_lang_only = abap_true.
-        SELECT * FROM dokil
-                 INTO TABLE lt_dokil
-                 WHERE id     = iv_longtext_id
-                 AND object LIKE lv_object ESCAPE '#'
-                 AND masterlang = abap_true
-                 ORDER BY PRIMARY KEY.
-      ELSE.
-        SELECT * FROM dokil
-                 INTO TABLE lt_dokil
-                 WHERE id     = iv_longtext_id
-                 AND object LIKE lv_object ESCAPE '#'
-                 ORDER BY PRIMARY KEY.
-      ENDIF.
+      ls_id_range-sign   = 'I'.
+      ls_id_range-option = 'EQ'.
+      ls_id_range-low    = iv_longtext_id.
+      INSERT ls_id_range INTO TABLE lt_id_range.
+
+      lt_dokil = select_dokil(
+        it_id_range       = lt_id_range
+        iv_object         = lv_object
+        io_i18n_params    = io_i18n_params
+        iv_main_lang_only = iv_main_lang_only ).
     ELSE.
 
       zcx_abapgit_exception=>raise( |serialize_longtexts parameter error| ).
@@ -128187,6 +128269,71 @@ CLASS zcl_abapgit_longtexts IMPLEMENTATION.
 
       INSERT ls_longtext INTO TABLE rt_longtexts.
 
+    ENDLOOP.
+
+  ENDMETHOD.
+  METHOD select_dokil.
+
+    DATA: lv_main_language   TYPE sy-langu,
+          lt_language_filter TYPE zif_abapgit_environment=>ty_system_language_filter.
+
+    IF io_i18n_params IS BOUND AND io_i18n_params->ms_params-main_language_only = abap_true.
+      lv_main_language = io_i18n_params->ms_params-main_language.
+      SELECT * FROM dokil
+        INTO TABLE rt_dokil
+        WHERE id IN it_id_range
+          AND object LIKE iv_object ESCAPE '#'
+          AND langu = lv_main_language
+        ORDER BY PRIMARY KEY.
+    ELSEIF io_i18n_params IS BOUND.
+      lv_main_language = io_i18n_params->ms_params-main_language.
+      lt_language_filter = io_i18n_params->build_language_filter( ).
+      SELECT * FROM dokil
+        INTO TABLE rt_dokil
+        WHERE id IN it_id_range
+          AND object LIKE iv_object ESCAPE '#'
+          AND ( langu IN lt_language_filter OR langu = lv_main_language )
+        ORDER BY PRIMARY KEY.
+    ELSEIF iv_main_lang_only = abap_true.
+      SELECT * FROM dokil
+        INTO TABLE rt_dokil
+        WHERE id IN it_id_range
+          AND object LIKE iv_object ESCAPE '#'
+          AND masterlang = abap_true
+        ORDER BY PRIMARY KEY.
+    ELSE.
+      SELECT * FROM dokil
+        INTO TABLE rt_dokil
+        WHERE id IN it_id_range
+          AND object LIKE iv_object ESCAPE '#'
+        ORDER BY PRIMARY KEY.
+    ENDIF.
+
+  ENDMETHOD.
+  METHOD split_by_id.
+
+    DATA ls_split LIKE LINE OF rt_split.
+
+    FIELD-SYMBOLS: <ls_id>    LIKE LINE OF it_longtext_ids,
+                   <ls_dokil> LIKE LINE OF it_dokil.
+
+    LOOP AT it_longtext_ids ASSIGNING <ls_id>.
+      CLEAR ls_split.
+      LOOP AT it_dokil ASSIGNING <ls_dokil> WHERE id = <ls_id>-id.
+        INSERT <ls_dokil> INTO TABLE ls_split-dokil.
+      ENDLOOP.
+
+      IF ls_split-dokil IS INITIAL.
+        CONTINUE.
+      ENDIF.
+
+      ls_split-id   = <ls_id>-id.
+      ls_split-name = <ls_id>-name.
+      IF ls_split-name IS INITIAL.
+        ls_split-name = 'LONGTEXTS'.
+      ENDIF.
+
+      APPEND ls_split TO rt_split.
     ENDLOOP.
 
   ENDMETHOD.
@@ -128442,10 +128589,10 @@ CLASS zcl_abapgit_longtexts IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_longtexts~serialize.
 
-    rt_longtexts = read( iv_object_name    = iv_object_name
-                         iv_longtext_id    = iv_longtext_id
-                         it_dokil          = it_dokil
-                         iv_main_lang_only = io_i18n_params->ms_params-main_language_only ).
+    rt_longtexts = read( iv_object_name = iv_object_name
+                         iv_longtext_id = iv_longtext_id
+                         it_dokil       = it_dokil
+                         io_i18n_params = io_i18n_params ).
 
     IF rt_longtexts IS SUPPLIED.
       RETURN.
@@ -128499,6 +128646,85 @@ CLASS zcl_abapgit_longtexts IMPLEMENTATION.
       iv_string = zcl_abapgit_convert=>xstring_to_string_utf8( lv_xstr )
       iv_extra  = 'docu'
       iv_ext    = 'json' ).
+
+  ENDMETHOD.
+  METHOD zif_abapgit_longtexts~serialize_multiple.
+
+    TYPES:
+      BEGIN OF ty_group,
+        object   TYPE dokil-object,
+        id_range TYPE ty_id_range,
+      END OF ty_group.
+
+    DATA: lt_groups    TYPE STANDARD TABLE OF ty_group WITH DEFAULT KEY,
+          ls_id_range  TYPE LINE OF ty_id_range,
+          lv_object    TYPE dokil-object,
+          lt_dokil     TYPE zif_abapgit_definitions=>ty_dokil_tt,
+          lt_dokil_all TYPE zif_abapgit_definitions=>ty_dokil_tt,
+          lt_split     TYPE ty_dokil_by_id_tt,
+          lt_longtexts TYPE zif_abapgit_longtexts=>ty_longtexts.
+
+    FIELD-SYMBOLS: <ls_id>    LIKE LINE OF it_longtext_ids,
+                   <ls_group> TYPE ty_group,
+                   <ls_split> LIKE LINE OF lt_split.
+
+    IF it_longtext_ids IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    LOOP AT it_longtext_ids ASSIGNING <ls_id>.
+      IF <ls_id>-id IS INITIAL.
+        zcx_abapgit_exception=>raise( |serialize_longtexts parameter error| ).
+      ENDIF.
+      IF iv_object_name CA '#'.
+        zcx_abapgit_exception=>raise( |Invalid name for longtext: { <ls_id>-id } { iv_object_name }| ).
+      ENDIF.
+
+      lv_object = escape_name(
+        iv_longtext_id = <ls_id>-id
+        iv_object_name = iv_object_name ).
+
+      READ TABLE lt_groups ASSIGNING <ls_group> WITH KEY object = lv_object.
+      IF sy-subrc <> 0.
+        APPEND INITIAL LINE TO lt_groups ASSIGNING <ls_group>.
+        <ls_group>-object = lv_object.
+      ENDIF.
+
+      CLEAR ls_id_range.
+      ls_id_range-sign   = 'I'.
+      ls_id_range-option = 'EQ'.
+      ls_id_range-low    = <ls_id>-id.
+      INSERT ls_id_range INTO TABLE <ls_group>-id_range.
+    ENDLOOP.
+
+    LOOP AT lt_groups ASSIGNING <ls_group>.
+      lt_dokil = select_dokil(
+        it_id_range    = <ls_group>-id_range
+        iv_object      = <ls_group>-object
+        io_i18n_params = io_i18n_params ).
+
+      APPEND LINES OF lt_dokil TO lt_dokil_all.
+    ENDLOOP.
+
+    IF lt_dokil_all IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    lt_split = split_by_id(
+      it_longtext_ids = it_longtext_ids
+      it_dokil        = lt_dokil_all ).
+
+    LOOP AT lt_split ASSIGNING <ls_split>.
+      lt_longtexts = read(
+        iv_object_name = iv_object_name
+        iv_longtext_id = <ls_split>-id
+        it_dokil       = <ls_split>-dokil
+        io_i18n_params = io_i18n_params ).
+
+      ii_xml->add(
+        iv_name = <ls_split>-name
+        ig_data = lt_longtexts ).
+    ENDLOOP.
 
   ENDMETHOD.
 ENDCLASS.
@@ -163401,8 +163627,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-05T18:14:13.105Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-05T18:14:13.105Z`.
+* abapmerge 0.16.10 - 2026-12-05T19:57:57.499Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-05T19:57:57.499Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
