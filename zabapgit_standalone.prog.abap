@@ -163203,6 +163203,7 @@ CLASS lcl_password_dialog IMPLEMENTATION.
 
     CASE iv_ucomm.
       WHEN 'OK'. " Enter
+        p_user = shift_right( p_user ).
         IF p_user IS INITIAL OR p_pass IS INITIAL.
           " Empty credentials cannot be used for authentication, and returning them
           " is indistinguishable from cancelling the popup. The error message keeps
@@ -163627,8 +163628,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-06T10:58:06.689Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-06T10:58:06.689Z`.
+* abapmerge 0.16.10 - 2026-12-06T11:03:40.862Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-06T11:03:40.862Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
