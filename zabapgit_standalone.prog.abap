@@ -7023,6 +7023,7 @@ INTERFACE zif_abapgit_repo .
   METHODS switch_repo_type
     IMPORTING
       iv_offline TYPE abap_bool
+      iv_url     TYPE string OPTIONAL
     RAISING
       zcx_abapgit_exception .
   METHODS refresh_local_object
@@ -54273,7 +54274,9 @@ CLASS zcl_abapgit_gui_page_sett_remo IMPLEMENTATION.
     " Switch online / offline
     IF ls_settings_new-offline <> ms_settings_snapshot-offline.
       " Remember key, switch, retrieve new instance (todo, refactor #2244)
-      mi_repo->switch_repo_type( ls_settings_new-offline ).
+      mi_repo->switch_repo_type(
+        iv_offline = ls_settings_new-offline
+        iv_url     = ls_settings_new-url ).
       mi_repo = zcl_abapgit_repo_srv=>get_instance( )->get( mi_repo->get_key( ) ).
     ENDIF.
 
@@ -75123,6 +75126,8 @@ CLASS zcl_abapgit_repo IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_repo~switch_repo_type.
 
+    DATA lv_url TYPE string.
+
     IF iv_offline = ms_data-offline.
       zcx_abapgit_exception=>raise( |Cannot switch_repo_type, offline already = "{ ms_data-offline }"| ).
     ENDIF.
@@ -75134,7 +75139,15 @@ CLASS zcl_abapgit_repo IMPLEMENTATION.
            iv_head_branch     = ''
            iv_offline         = abap_true ).
     ELSE. " OFFline -> On-line
-      set( iv_offline = abap_false ).
+      " Same URL checks as for new online repos, incl. URL already used by another repo
+      lv_url = condense( iv_url ).
+      IF lv_url IS INITIAL.
+        zcx_abapgit_exception=>raise( 'URL required to switch repository to online' ).
+      ENDIF.
+      zcl_abapgit_repo_srv=>get_instance( )->validate_url( lv_url ).
+
+      set( iv_url     = lv_url
+           iv_offline = abap_false ).
     ENDIF.
 
   ENDMETHOD.
@@ -163218,8 +163231,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-07T10:16:07.325Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-07T10:16:07.325Z`.
+* abapmerge 0.16.10 - 2026-12-07T10:25:38.770Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-07T10:25:38.770Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
