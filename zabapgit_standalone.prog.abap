@@ -120888,16 +120888,14 @@ CLASS zcl_abapgit_object_ddls IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_object~exists.
 
-    DATA: lv_state TYPE objstate.
+    DATA lv_ddlname TYPE c LENGTH 40.
 
     TRY.
-        CALL METHOD mo_ddl_handler->('IF_DD_DDL_HANDLER~READ')
-          EXPORTING
-            name      = ms_item-obj_name
-          IMPORTING
-            got_state = lv_state.
-        rv_bool = boolc( NOT lv_state IS INITIAL ).
-      CATCH cx_root.
+        SELECT SINGLE ddlname FROM ('DDDDLSRC') INTO lv_ddlname
+          WHERE ddlname = ms_item-obj_name
+            AND as4local IN ('A', 'N').
+        rv_bool = boolc( sy-subrc = 0 ).
+      CATCH cx_sy_dynamic_osql_semantics.
         rv_bool = abap_false.
     ENDTRY.
 
@@ -163231,8 +163229,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-07T10:25:38.770Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-07T10:25:38.770Z`.
+* abapmerge 0.16.10 - 2026-12-07T10:28:27.708Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-07T10:28:27.708Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
