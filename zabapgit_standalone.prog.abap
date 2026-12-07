@@ -115,7 +115,7 @@ INTERFACE zif_abapgit_aff_type_mapping DEFERRED.
 INTERFACE zif_abapgit_aff_registry DEFERRED.
 INTERFACE zif_abapgit_ajson_types DEFERRED.
 INTERFACE zif_abapgit_ajson_ref_init DEFERRED.
-INTERFACE zif_abapgit_ajson_mapping DEFERRED.
+INTERFACE zif_abapgit_ajson_mapper DEFERRED.
 INTERFACE zif_abapgit_ajson_iterator DEFERRED.
 INTERFACE zif_abapgit_ajson_filter DEFERRED.
 INTERFACE zif_abapgit_ajson DEFERRED.
@@ -535,7 +535,7 @@ CLASS zcl_abapgit_aff_registry DEFINITION DEFERRED.
 CLASS zcl_abapgit_aff_factory DEFINITION DEFERRED.
 CLASS zcl_abapgit_ajson_utilities DEFINITION DEFERRED.
 CLASS zcl_abapgit_ajson_ref_init_lib DEFINITION DEFERRED.
-CLASS zcl_abapgit_ajson_mapping DEFINITION DEFERRED.
+CLASS zcl_abapgit_ajson_mapper_lib DEFINITION DEFERRED.
 CLASS zcl_abapgit_ajson_filter_lib DEFINITION DEFERRED.
 CLASS zcl_abapgit_ajson DEFINITION DEFERRED.
 CLASS zcl_abapgit_where_used_tools DEFINITION DEFERRED.
@@ -2167,6 +2167,11 @@ ENDINTERFACE.
 
 INTERFACE zif_abapgit_ajson_types.
 
+  " Types remain in a separate interface, not in zif_ajson,
+  " because otherwise they create cyclic dependencies
+  " e.g. ZIF_AJSON_FILTER -> ZIF_AJSON -> ZIF_AJSON_FILTER and etc.
+  " So sadly not sure how to centralize the type definitions :(
+
   TYPES:
     ty_node_type TYPE string.
 
@@ -2208,9 +2213,11 @@ ENDINTERFACE.
 
 INTERFACE zif_abapgit_ajson.
 
-  CONSTANTS version TYPE string VALUE 'v1.1.13'. "#EC NOTEXT
+  CONSTANTS version TYPE string VALUE 'v1.2.0'. "#EC NOTEXT
   CONSTANTS origin TYPE string VALUE 'https://github.com/sbcgua/ajson'. "#EC NOTEXT
   CONSTANTS license TYPE string VALUE 'MIT'. "#EC NOTEXT
+
+  " TYPES
 
   TYPES:
     BEGIN OF ty_opts,
@@ -2240,7 +2247,7 @@ INTERFACE zif_abapgit_ajson.
       zcx_abapgit_ajson_error.
   METHODS map
     IMPORTING
-      ii_mapper      TYPE REF TO zif_abapgit_ajson_mapping
+      ii_mapper      TYPE REF TO zif_abapgit_ajson_mapper
     RETURNING
       VALUE(ri_json) TYPE REF TO zif_abapgit_ajson
     RAISING
@@ -2507,16 +2514,7 @@ INTERFACE zif_abapgit_ajson_filter.
 
 ENDINTERFACE.
 
-INTERFACE zif_abapgit_ajson_mapping.
-
-  TYPES:
-    BEGIN OF ty_mapping_field, " deprecated, will be removed
-      abap TYPE string,
-      json TYPE string,
-    END OF ty_mapping_field,
-    ty_mapping_fields TYPE STANDARD TABLE OF ty_mapping_field
-      WITH UNIQUE SORTED KEY abap COMPONENTS abap
-      WITH UNIQUE SORTED KEY json COMPONENTS json.
+INTERFACE zif_abapgit_ajson_mapper.
 
   TYPES:
     BEGIN OF ty_rename,
@@ -2527,21 +2525,7 @@ INTERFACE zif_abapgit_ajson_mapping.
       WITH UNIQUE SORTED KEY by_name COMPONENTS from.
 
   TYPES:
-    ty_table_of TYPE STANDARD TABLE OF REF TO zif_abapgit_ajson_mapping.
-
-  METHODS to_abap " deprecated, will be removed
-    IMPORTING
-      !iv_path         TYPE string
-      !iv_name         TYPE string
-    RETURNING
-      VALUE(rv_result) TYPE string.
-
-  METHODS to_json " deprecated, will be removed
-    IMPORTING
-      !iv_path         TYPE string
-      !iv_name         TYPE string
-    RETURNING
-      VALUE(rv_result) TYPE string.
+    ty_table_of TYPE STANDARD TABLE OF REF TO zif_abapgit_ajson_mapper.
 
   METHODS rename_node
     IMPORTING
@@ -11517,76 +11501,13 @@ CLASS zcl_abapgit_ajson DEFINITION
 
     INTERFACES zif_abapgit_ajson.
 
-    ALIASES:
-      is_empty FOR zif_abapgit_ajson~is_empty,
-      exists FOR zif_abapgit_ajson~exists,
-      members FOR zif_abapgit_ajson~members,
-      get FOR zif_abapgit_ajson~get,
-      get_boolean FOR zif_abapgit_ajson~get_boolean,
-      get_integer FOR zif_abapgit_ajson~get_integer,
-      get_number FOR zif_abapgit_ajson~get_number,
-      get_date FOR zif_abapgit_ajson~get_date,
-      get_timestamp FOR zif_abapgit_ajson~get_timestamp,
-      get_string FOR zif_abapgit_ajson~get_string,
-      slice FOR zif_abapgit_ajson~slice,
-      to_abap FOR zif_abapgit_ajson~to_abap,
-      array_to_string_table FOR zif_abapgit_ajson~array_to_string_table.
-
-    ALIASES:
-      clear FOR zif_abapgit_ajson~clear,
-      set FOR zif_abapgit_ajson~set,
-      setx FOR zif_abapgit_ajson~setx,
-      set_boolean FOR zif_abapgit_ajson~set_boolean,
-      set_string FOR zif_abapgit_ajson~set_string,
-      set_integer FOR zif_abapgit_ajson~set_integer,
-      set_date FOR zif_abapgit_ajson~set_date,
-      set_timestamp FOR zif_abapgit_ajson~set_timestamp,
-      set_null FOR zif_abapgit_ajson~set_null,
-      delete FOR zif_abapgit_ajson~delete,
-      touch_array FOR zif_abapgit_ajson~touch_array,
-      push FOR zif_abapgit_ajson~push,
-      stringify FOR zif_abapgit_ajson~stringify.
-
-    ALIASES:
-      clone FOR zif_abapgit_ajson~clone,
-      filter FOR zif_abapgit_ajson~filter,
-      map FOR zif_abapgit_ajson~map.
-
-    ALIASES:
-      mt_json_tree FOR zif_abapgit_ajson~mt_json_tree,
-      keep_item_order FOR zif_abapgit_ajson~keep_item_order,
-      format_datetime FOR zif_abapgit_ajson~format_datetime,
-      to_abap_corresponding_only FOR zif_abapgit_ajson~to_abap_corresponding_only,
-      freeze FOR zif_abapgit_ajson~freeze.
-
     CLASS-METHODS parse
       IMPORTING
         !iv_json            TYPE any
         !iv_freeze          TYPE abap_bool DEFAULT abap_false
-        !ii_custom_mapping  TYPE REF TO zif_abapgit_ajson_mapping OPTIONAL
         !iv_keep_item_order TYPE abap_bool DEFAULT abap_false
       RETURNING
-        VALUE(ro_instance)  TYPE REF TO zcl_abapgit_ajson
-      RAISING
-        zcx_abapgit_ajson_error.
-
-    CLASS-METHODS create_empty " Might be deprecated, prefer using new( ) or create object
-      IMPORTING
-        !ii_custom_mapping            TYPE REF TO zif_abapgit_ajson_mapping OPTIONAL
-        iv_keep_item_order            TYPE abap_bool DEFAULT abap_false
-        iv_format_datetime            TYPE abap_bool DEFAULT abap_true
-        iv_to_abap_corresponding_only TYPE abap_bool DEFAULT abap_false
-      RETURNING
-        VALUE(ro_instance)            TYPE REF TO zcl_abapgit_ajson.
-
-    " Experimental ! May change
-    CLASS-METHODS create_from " TODO, rename to 'from' ?
-      IMPORTING
-        !ii_source_json    TYPE REF TO zif_abapgit_ajson
-        !ii_filter         TYPE REF TO zif_abapgit_ajson_filter OPTIONAL " Might be deprecated, use filter() instead
-        !ii_mapper         TYPE REF TO zif_abapgit_ajson_mapping OPTIONAL " Might be deprecated, use map() instead
-      RETURNING
-        VALUE(ro_instance) TYPE REF TO zcl_abapgit_ajson
+        VALUE(ri_instance)  TYPE REF TO zif_abapgit_ajson
       RAISING
         zcx_abapgit_ajson_error.
 
@@ -11602,7 +11523,7 @@ CLASS zcl_abapgit_ajson DEFINITION
         iv_format_datetime            TYPE abap_bool DEFAULT abap_true
         iv_to_abap_corresponding_only TYPE abap_bool DEFAULT abap_false
       RETURNING
-        VALUE(ro_instance)            TYPE REF TO zcl_abapgit_ajson.
+        VALUE(ri_instance)            TYPE REF TO zif_abapgit_ajson.
 
     CLASS-METHODS normalize_path
       IMPORTING
@@ -11614,10 +11535,12 @@ CLASS zcl_abapgit_ajson DEFINITION
 
   PRIVATE SECTION.
 
+    ALIASES:
+      mt_json_tree FOR zif_abapgit_ajson~mt_json_tree.
+
     CLASS-DATA go_float_regex TYPE REF TO cl_abap_regex.
 
     DATA ms_opts TYPE zif_abapgit_ajson=>ty_opts.
-    DATA mi_custom_mapping TYPE REF TO zif_abapgit_ajson_mapping. " DEPRECATED, will be removed
 
     METHODS get_item
       IMPORTING
@@ -11644,7 +11567,7 @@ CLASS zcl_abapgit_ajson DEFINITION
 ENDCLASS.
 CLASS zcl_abapgit_ajson_filter_lib DEFINITION
   FINAL
-  CREATE PUBLIC .
+  CREATE PUBLIC.
 
   PUBLIC SECTION.
 
@@ -11652,7 +11575,7 @@ CLASS zcl_abapgit_ajson_filter_lib DEFINITION
       RETURNING
         VALUE(ri_filter) TYPE REF TO zif_abapgit_ajson_filter
       RAISING
-        zcx_abapgit_ajson_error .
+        zcx_abapgit_ajson_error.
     CLASS-METHODS create_path_filter
       IMPORTING
         !it_skip_paths     TYPE string_table OPTIONAL
@@ -11661,140 +11584,80 @@ CLASS zcl_abapgit_ajson_filter_lib DEFINITION
       RETURNING
         VALUE(ri_filter)   TYPE REF TO zif_abapgit_ajson_filter
       RAISING
-        zcx_abapgit_ajson_error .
+        zcx_abapgit_ajson_error.
     CLASS-METHODS create_and_filter
       IMPORTING
         !it_filters      TYPE zif_abapgit_ajson_filter=>ty_filter_tab
       RETURNING
         VALUE(ri_filter) TYPE REF TO zif_abapgit_ajson_filter
       RAISING
-        zcx_abapgit_ajson_error .
+        zcx_abapgit_ajson_error.
 
   PROTECTED SECTION.
   PRIVATE SECTION.
 ENDCLASS.
-CLASS kHGwlpuwVGRXmbkWZJMoWRsLzEdjUi DEFINITION DEFERRED.
-CLASS kHGwlpuwVGRXmbkWZJMorCLylKulMM DEFINITION DEFERRED.
-CLASS kHGwlpuwVGRXmbkWZJMooAlevhaDMg DEFINITION DEFERRED.
-CLASS kHGwlpuwVGRXmbkWZJMoYWDnXPYsQA DEFINITION DEFERRED.
-CLASS kHGwlpuwVGRXmbkWZJMoIaLFAtEmIg DEFINITION DEFERRED.
-CLASS kHGwlpuwVGRXmbkWZJMoayhtkOTSGN DEFINITION DEFERRED.
-CLASS kHGwlpuwVGRXmbkWZJMocwrelrEIET DEFINITION DEFERRED.
-CLASS kHGwlpuwVGRXmbkWZJMoTFhfUGDgXz DEFINITION DEFERRED.
-* renamed: zcl_abapgit_ajson_mapping :: lcl_mapping_fields
-CLASS kHGwlpuwVGRXmbkWZJMoTFhfUGDgXz DEFINITION.
+CLASS kHGwlIRNRsgZSwqUjRcwWRsLzEdjUi DEFINITION DEFERRED.
+CLASS kHGwlIRNRsgZSwqUjRcwrCLylKulMM DEFINITION DEFERRED.
+CLASS kHGwlIRNRsgZSwqUjRcwoAlevhaDMg DEFINITION DEFERRED.
+CLASS kHGwlIRNRsgZSwqUjRcwIaLFAtEmIg DEFINITION DEFERRED.
+CLASS kHGwlIRNRsgZSwqUjRcwayhtkOTSGN DEFINITION DEFERRED.
+CLASS kHGwlIRNRsgZSwqUjRcwcwrelrEIET DEFINITION DEFERRED.
+* renamed: zcl_abapgit_ajson_mapper_lib :: lcl_rename
+CLASS kHGwlIRNRsgZSwqUjRcwcwrelrEIET DEFINITION.
 
   PUBLIC SECTION.
-    INTERFACES zif_abapgit_ajson_mapping.
+    INTERFACES zif_abapgit_ajson_mapper.
 
     METHODS constructor
       IMPORTING
-        it_mapping_fields TYPE zif_abapgit_ajson_mapping~ty_mapping_fields OPTIONAL.
-
-  PROTECTED SECTION.
-
-  PRIVATE SECTION.
-    DATA mt_mapping_fields TYPE zif_abapgit_ajson_mapping~ty_mapping_fields.
-
-ENDCLASS.
-
-* renamed: zcl_abapgit_ajson_mapping :: lcl_rename
-CLASS kHGwlpuwVGRXmbkWZJMocwrelrEIET DEFINITION.
-
-  PUBLIC SECTION.
-    INTERFACES zif_abapgit_ajson_mapping.
-
-    METHODS constructor
-      IMPORTING
-        it_rename_map TYPE zif_abapgit_ajson_mapping~tty_rename_map
+        it_rename_map TYPE zif_abapgit_ajson_mapper~tty_rename_map
         iv_rename_by  TYPE i.
 
-  PROTECTED SECTION.
-
   PRIVATE SECTION.
-    DATA mt_rename_map TYPE zif_abapgit_ajson_mapping~tty_rename_map.
+    DATA mt_rename_map TYPE zif_abapgit_ajson_mapper~tty_rename_map.
     DATA mv_rename_by TYPE i.
 
 ENDCLASS.
 
-* renamed: zcl_abapgit_ajson_mapping :: lcl_mapping_to_upper
-CLASS kHGwlpuwVGRXmbkWZJMoayhtkOTSGN DEFINITION.
+* renamed: zcl_abapgit_ajson_mapper_lib :: lcl_mapping_to_upper
+CLASS kHGwlIRNRsgZSwqUjRcwayhtkOTSGN DEFINITION.
 
   PUBLIC SECTION.
-    INTERFACES zif_abapgit_ajson_mapping.
+    INTERFACES zif_abapgit_ajson_mapper.
+
+ENDCLASS.
+* renamed: zcl_abapgit_ajson_mapper_lib :: lcl_mapping_to_lower
+CLASS kHGwlIRNRsgZSwqUjRcwIaLFAtEmIg DEFINITION.
+
+  PUBLIC SECTION.
+    INTERFACES zif_abapgit_ajson_mapper.
+
+ENDCLASS.
+* renamed: zcl_abapgit_ajson_mapper_lib :: lcl_compound_mapper
+CLASS kHGwlIRNRsgZSwqUjRcwoAlevhaDMg DEFINITION.
+
+  PUBLIC SECTION.
+    INTERFACES zif_abapgit_ajson_mapper.
 
     METHODS constructor
       IMPORTING
-        it_mapping_fields TYPE zif_abapgit_ajson_mapping~ty_mapping_fields OPTIONAL.
-
-  PROTECTED SECTION.
+        it_queue TYPE zif_abapgit_ajson_mapper=>ty_table_of.
 
   PRIVATE SECTION.
-    DATA mi_mapping_fields TYPE REF TO zif_abapgit_ajson_mapping.
-
-ENDCLASS.
-* renamed: zcl_abapgit_ajson_mapping :: lcl_mapping_to_lower
-CLASS kHGwlpuwVGRXmbkWZJMoIaLFAtEmIg DEFINITION.
-
-  PUBLIC SECTION.
-    INTERFACES zif_abapgit_ajson_mapping.
-
-    METHODS constructor
-      IMPORTING
-        it_mapping_fields TYPE zif_abapgit_ajson_mapping~ty_mapping_fields OPTIONAL.
-
-  PROTECTED SECTION.
-
-  PRIVATE SECTION.
-    DATA mi_mapping_fields TYPE REF TO zif_abapgit_ajson_mapping.
-
-ENDCLASS.
-* renamed: zcl_abapgit_ajson_mapping :: lcl_mapping_camel
-CLASS kHGwlpuwVGRXmbkWZJMoYWDnXPYsQA DEFINITION.
-
-  PUBLIC SECTION.
-    INTERFACES zif_abapgit_ajson_mapping.
-
-    METHODS constructor
-      IMPORTING
-        it_mapping_fields   TYPE zif_abapgit_ajson_mapping~ty_mapping_fields OPTIONAL
-        iv_first_json_upper TYPE abap_bool DEFAULT abap_true.
-
-  PROTECTED SECTION.
-
-  PRIVATE SECTION.
-    DATA mv_first_json_upper TYPE abap_bool.
-    DATA mi_mapping_fields TYPE REF TO zif_abapgit_ajson_mapping.
+    DATA mt_queue TYPE zif_abapgit_ajson_mapper=>ty_table_of.
 
 ENDCLASS.
 
-* renamed: zcl_abapgit_ajson_mapping :: lcl_compound_mapper
-CLASS kHGwlpuwVGRXmbkWZJMooAlevhaDMg DEFINITION.
-
+* renamed: zcl_abapgit_ajson_mapper_lib :: lcl_to_snake
+CLASS kHGwlIRNRsgZSwqUjRcwrCLylKulMM DEFINITION.
   PUBLIC SECTION.
-    INTERFACES zif_abapgit_ajson_mapping.
-
-    METHODS constructor
-      IMPORTING
-        it_queue TYPE zif_abapgit_ajson_mapping=>ty_table_of.
-
-  PROTECTED SECTION.
-
-  PRIVATE SECTION.
-    DATA mt_queue TYPE zif_abapgit_ajson_mapping=>ty_table_of.
-
+    INTERFACES zif_abapgit_ajson_mapper.
 ENDCLASS.
 
-* renamed: zcl_abapgit_ajson_mapping :: lcl_to_snake
-CLASS kHGwlpuwVGRXmbkWZJMorCLylKulMM DEFINITION.
+* renamed: zcl_abapgit_ajson_mapper_lib :: lcl_to_camel
+CLASS kHGwlIRNRsgZSwqUjRcwWRsLzEdjUi DEFINITION.
   PUBLIC SECTION.
-    INTERFACES zif_abapgit_ajson_mapping.
-ENDCLASS.
-
-* renamed: zcl_abapgit_ajson_mapping :: lcl_to_camel
-CLASS kHGwlpuwVGRXmbkWZJMoWRsLzEdjUi DEFINITION.
-  PUBLIC SECTION.
-    INTERFACES zif_abapgit_ajson_mapping.
+    INTERFACES zif_abapgit_ajson_mapper.
     METHODS constructor
       IMPORTING
         iv_first_json_upper TYPE abap_bool.
@@ -11802,7 +11665,7 @@ CLASS kHGwlpuwVGRXmbkWZJMoWRsLzEdjUi DEFINITION.
     DATA mv_first_json_upper TYPE abap_bool.
 ENDCLASS.
 
-CLASS zcl_abapgit_ajson_mapping DEFINITION
+CLASS zcl_abapgit_ajson_mapper_lib DEFINITION
   FINAL
   CREATE PUBLIC.
 
@@ -11816,56 +11679,39 @@ CLASS zcl_abapgit_ajson_mapping DEFINITION
         " regex type i value 3, " TODO add if needed in future
       END OF rename_by.
 
-    CLASS-METHODS create_camel_case " DEPRECATED
-      IMPORTING
-        it_mapping_fields   TYPE zif_abapgit_ajson_mapping=>ty_mapping_fields OPTIONAL
-        iv_first_json_upper TYPE abap_bool DEFAULT abap_true
-      RETURNING
-        VALUE(ri_mapping)   TYPE REF TO zif_abapgit_ajson_mapping.
-
     CLASS-METHODS create_upper_case
-      IMPORTING
-        it_mapping_fields TYPE zif_abapgit_ajson_mapping=>ty_mapping_fields OPTIONAL
       RETURNING
-        VALUE(ri_mapping) TYPE REF TO zif_abapgit_ajson_mapping.
+        VALUE(ri_mapper) TYPE REF TO zif_abapgit_ajson_mapper.
 
     CLASS-METHODS create_lower_case
-      IMPORTING
-        it_mapping_fields TYPE zif_abapgit_ajson_mapping=>ty_mapping_fields OPTIONAL
       RETURNING
-        VALUE(ri_mapping) TYPE REF TO zif_abapgit_ajson_mapping.
-
-    CLASS-METHODS create_field_mapping " DEPRECATED
-      IMPORTING
-        it_mapping_fields TYPE zif_abapgit_ajson_mapping=>ty_mapping_fields
-      RETURNING
-        VALUE(ri_mapping) TYPE REF TO zif_abapgit_ajson_mapping.
+        VALUE(ri_mapper) TYPE REF TO zif_abapgit_ajson_mapper.
 
     CLASS-METHODS create_rename
       IMPORTING
-        it_rename_map     TYPE zif_abapgit_ajson_mapping=>tty_rename_map
-        iv_rename_by      TYPE i DEFAULT rename_by-attr_name
+        it_rename_map    TYPE zif_abapgit_ajson_mapper=>tty_rename_map
+        iv_rename_by     TYPE i DEFAULT rename_by-attr_name
       RETURNING
-        VALUE(ri_mapping) TYPE REF TO zif_abapgit_ajson_mapping.
+        VALUE(ri_mapper) TYPE REF TO zif_abapgit_ajson_mapper.
 
     CLASS-METHODS create_compound_mapper
       IMPORTING
-        ii_mapper1        TYPE REF TO zif_abapgit_ajson_mapping OPTIONAL
-        ii_mapper2        TYPE REF TO zif_abapgit_ajson_mapping OPTIONAL
-        ii_mapper3        TYPE REF TO zif_abapgit_ajson_mapping OPTIONAL
-        it_more           TYPE zif_abapgit_ajson_mapping=>ty_table_of OPTIONAL
+        ii_mapper1       TYPE REF TO zif_abapgit_ajson_mapper OPTIONAL
+        ii_mapper2       TYPE REF TO zif_abapgit_ajson_mapper OPTIONAL
+        ii_mapper3       TYPE REF TO zif_abapgit_ajson_mapper OPTIONAL
+        it_more          TYPE zif_abapgit_ajson_mapper=>ty_table_of OPTIONAL
       RETURNING
-        VALUE(ri_mapping) TYPE REF TO zif_abapgit_ajson_mapping.
+        VALUE(ri_mapper) TYPE REF TO zif_abapgit_ajson_mapper.
 
     CLASS-METHODS create_to_snake_case
       RETURNING
-        VALUE(ri_mapping) TYPE REF TO zif_abapgit_ajson_mapping.
+        VALUE(ri_mapper) TYPE REF TO zif_abapgit_ajson_mapper.
 
     CLASS-METHODS create_to_camel_case
       IMPORTING
         iv_first_json_upper TYPE abap_bool DEFAULT abap_false
       RETURNING
-        VALUE(ri_mapping)   TYPE REF TO zif_abapgit_ajson_mapping.
+        VALUE(ri_mapper)    TYPE REF TO zif_abapgit_ajson_mapper.
 
   PROTECTED SECTION.
 
@@ -108617,7 +108463,7 @@ CLASS kHGwlUKtFBXjILcBRBJOrsxFJiznPf IMPLEMENTATION.
           lo_ajson = zcl_abapgit_ajson=>new( iv_keep_item_order = abap_true
             )->set( iv_path = '/'
                     iv_val  = ls_data
-            )->map( zcl_abapgit_ajson_mapping=>create_to_camel_case( )
+            )->map( zcl_abapgit_ajson_mapper_lib=>create_to_camel_case( )
             )->filter( zcl_abapgit_ajson_filter_lib=>create_empty_filter( ) ).
           " remove manually the non-primitive types that are initial or not relevant for translation
           lo_ajson->delete( '/category/' ).
@@ -127121,7 +126967,7 @@ CLASS zcl_abapgit_properties_file IMPLEMENTATION.
         lv_translation = lo_json_path->deserialize( mt_translation ).
 
         lo_ajson = zcl_abapgit_ajson=>parse( lv_translation
-          )->map( zcl_abapgit_ajson_mapping=>create_to_snake_case( ) ).
+          )->map( zcl_abapgit_ajson_mapper_lib=>create_to_snake_case( ) ).
 
         lo_ajson->to_abap( IMPORTING ev_container = ev_data ).
 
@@ -144354,7 +144200,7 @@ CLASS kHGwlkJTcmlzoyoRjDzlhrhxuWcvUh DEFINITION CREATE PUBLIC.
       RETURNING VALUE(rv_result) TYPE abap_bool.
     CLASS-METHODS: to_json
       IMPORTING iv_json_path     TYPE string
-      RETURNING VALUE(ro_result) TYPE REF TO zcl_abapgit_ajson
+      RETURNING VALUE(ri_result) TYPE REF TO zif_abapgit_ajson
       RAISING   zcx_abapgit_ajson_error
                 zcx_abapgit_exception.
     CLASS-METHODS: is_primitiv
@@ -144384,13 +144230,13 @@ CLASS kHGwlkJTcmlzoyoRjDzlhrhxuWcvUh IMPLEMENTATION.
                             iv_value         = lv_value
                   CHANGING  cv_json_string   = lv_json ).
 
-      ro_result = zcl_abapgit_ajson=>parse( lv_json ).
+      ri_result = zcl_abapgit_ajson=>parse( lv_json ).
     ELSE.
 
       REPLACE FIRST OCCURRENCE OF '$.' IN lv_path WITH ''.
       REPLACE '.' IN lv_path WITH '/'.
-      ro_result = zcl_abapgit_ajson=>create_empty( iv_keep_item_order = abap_true ).
-      ro_result->set( iv_path = lv_path
+      ri_result = zcl_abapgit_ajson=>new( iv_keep_item_order = abap_true ).
+      ri_result->set( iv_path = lv_path
                       iv_val  = lv_value ).
     ENDIF.
   ENDMETHOD.
@@ -144805,7 +144651,7 @@ CLASS zcl_abapgit_json_handler IMPLEMENTATION.
     CLEAR ev_data.
 
     lo_ajson = zcl_abapgit_ajson=>parse( iv_content
-      )->map( zcl_abapgit_ajson_mapping=>create_to_snake_case( ) ).
+      )->map( zcl_abapgit_ajson_mapper_lib=>create_to_snake_case( ) ).
 
     map2abap_original_language( CHANGING co_ajson = lo_ajson ).
     set_defaults( EXPORTING it_defaults = iv_defaults
@@ -144917,7 +144763,7 @@ CLASS zcl_abapgit_json_handler IMPLEMENTATION.
     lo_ajson = zcl_abapgit_ajson=>new( iv_keep_item_order = abap_true
       )->set( iv_path = '/'
               iv_val  = iv_data
-      )->map( zcl_abapgit_ajson_mapping=>create_to_camel_case( ) ).
+      )->map( zcl_abapgit_ajson_mapper_lib=>create_to_camel_case( ) ).
 
     map2json_original_language( CHANGING co_ajson = lo_ajson ).
     map2json_abap_language_version( CHANGING co_ajson = lo_ajson ).
@@ -145193,9 +145039,9 @@ CLASS zcl_abapgit_ajson_utilities IMPLEMENTATION.
       iv_json = iv_json_b
       io_json = io_json_b ).
 
-    mo_insert = zcl_abapgit_ajson=>create_empty( ).
-    mo_delete = zcl_abapgit_ajson=>create_empty( ).
-    mo_change = zcl_abapgit_ajson=>create_empty( ).
+    mo_insert = zcl_abapgit_ajson=>new( ).
+    mo_delete = zcl_abapgit_ajson=>new( ).
+    mo_change = zcl_abapgit_ajson=>new( ).
 
     diff_a_b( '/' ).
     diff_b_a( '/' ).
@@ -145479,77 +145325,28 @@ CLASS zcl_abapgit_ajson_ref_init_lib IMPLEMENTATION.
   ENDMETHOD.
 ENDCLASS.
 
-CLASS kHGwlpuwVGRXmbkWZJMoTFhfUGDgXz IMPLEMENTATION. "DEPRECATED
-  METHOD constructor.
-
-    DATA ls_mapping_field LIKE LINE OF mt_mapping_fields.
-
-    LOOP AT it_mapping_fields INTO ls_mapping_field.
-      ls_mapping_field-abap = to_upper( ls_mapping_field-abap ).
-      INSERT ls_mapping_field INTO TABLE mt_mapping_fields.
-    ENDLOOP.
-
-  ENDMETHOD.
-  METHOD zif_abapgit_ajson_mapping~to_abap.
-
-    DATA ls_mapping_field LIKE LINE OF mt_mapping_fields.
-
-    READ TABLE mt_mapping_fields INTO ls_mapping_field
-      WITH KEY json COMPONENTS json = iv_name.
-    IF sy-subrc = 0.
-      rv_result = ls_mapping_field-abap.
-    ENDIF.
-
-  ENDMETHOD.
-  METHOD zif_abapgit_ajson_mapping~to_json.
-
-    DATA lv_field TYPE string.
-    DATA ls_mapping_field LIKE LINE OF mt_mapping_fields.
-
-    lv_field = to_upper( iv_name ).
-
-    READ TABLE mt_mapping_fields INTO ls_mapping_field
-      WITH KEY abap COMPONENTS abap = lv_field.
-    IF sy-subrc = 0.
-      rv_result = ls_mapping_field-json.
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD zif_abapgit_ajson_mapping~rename_node.
-
-  ENDMETHOD.
-
-ENDCLASS.
-
-CLASS kHGwlpuwVGRXmbkWZJMocwrelrEIET IMPLEMENTATION.
+CLASS kHGwlIRNRsgZSwqUjRcwcwrelrEIET IMPLEMENTATION.
 
   METHOD constructor.
     mt_rename_map = it_rename_map.
     mv_rename_by = iv_rename_by.
   ENDMETHOD.
 
-  METHOD zif_abapgit_ajson_mapping~to_abap.
-  ENDMETHOD.
-
-  METHOD zif_abapgit_ajson_mapping~to_json.
-  ENDMETHOD.
-
-  METHOD zif_abapgit_ajson_mapping~rename_node.
+  METHOD zif_abapgit_ajson_mapper~rename_node.
 
     DATA lv_full_path TYPE string.
     DATA lv_pair_found TYPE abap_bool.
     FIELD-SYMBOLS <r> LIKE LINE OF mt_rename_map.
 
     CASE mv_rename_by.
-      WHEN zcl_abapgit_ajson_mapping=>rename_by-attr_name.
+      WHEN zcl_abapgit_ajson_mapper_lib=>rename_by-attr_name.
         READ TABLE mt_rename_map ASSIGNING <r> WITH TABLE KEY by_name COMPONENTS from = cv_name.
         lv_pair_found = boolc( sy-subrc = 0 ).
-      WHEN zcl_abapgit_ajson_mapping=>rename_by-full_path.
+      WHEN zcl_abapgit_ajson_mapper_lib=>rename_by-full_path.
         lv_full_path = is_node-path && cv_name.
         READ TABLE mt_rename_map ASSIGNING <r> WITH TABLE KEY by_name COMPONENTS from = lv_full_path.
         lv_pair_found = boolc( sy-subrc = 0 ).
-      WHEN zcl_abapgit_ajson_mapping=>rename_by-pattern.
+      WHEN zcl_abapgit_ajson_mapper_lib=>rename_by-pattern.
         lv_full_path = is_node-path && cv_name.
         LOOP AT mt_rename_map ASSIGNING <r>.
           IF lv_full_path CP <r>-from.
@@ -145569,141 +145366,27 @@ CLASS kHGwlpuwVGRXmbkWZJMocwrelrEIET IMPLEMENTATION.
 
 ENDCLASS.
 
-CLASS kHGwlpuwVGRXmbkWZJMoayhtkOTSGN IMPLEMENTATION.
-  METHOD constructor.
+CLASS kHGwlIRNRsgZSwqUjRcwayhtkOTSGN IMPLEMENTATION.
 
-    mi_mapping_fields = zcl_abapgit_ajson_mapping=>create_field_mapping( it_mapping_fields ).
-
-  ENDMETHOD.
-  METHOD zif_abapgit_ajson_mapping~to_abap.
-
-    rv_result = mi_mapping_fields->to_abap( iv_path = iv_path
-                                            iv_name = iv_name ).
-
-  ENDMETHOD.
-  METHOD zif_abapgit_ajson_mapping~to_json.
-
-    rv_result = mi_mapping_fields->to_json( iv_path = iv_path
-                                            iv_name = iv_name ).
-
-    IF rv_result IS NOT INITIAL. " Mapping found
-      RETURN.
-    ENDIF.
-
-    rv_result = to_upper( iv_name ).
-
-  ENDMETHOD.
-
-  METHOD zif_abapgit_ajson_mapping~rename_node.
-
+  METHOD zif_abapgit_ajson_mapper~rename_node.
     cv_name = to_upper( cv_name ).
-
   ENDMETHOD.
 
 ENDCLASS.
-CLASS kHGwlpuwVGRXmbkWZJMoIaLFAtEmIg IMPLEMENTATION.
-  METHOD constructor.
+CLASS kHGwlIRNRsgZSwqUjRcwIaLFAtEmIg IMPLEMENTATION.
 
-    mi_mapping_fields = zcl_abapgit_ajson_mapping=>create_field_mapping( it_mapping_fields ).
-
-  ENDMETHOD.
-  METHOD zif_abapgit_ajson_mapping~to_abap.
-
-    rv_result = mi_mapping_fields->to_abap( iv_path = iv_path
-                                            iv_name = iv_name ).
-
-  ENDMETHOD.
-  METHOD zif_abapgit_ajson_mapping~to_json.
-
-    rv_result = mi_mapping_fields->to_json( iv_path = iv_path
-                                            iv_name = iv_name ).
-
-    IF rv_result IS NOT INITIAL. " Mapping found
-      RETURN.
-    ENDIF.
-
-    rv_result = to_lower( iv_name ).
-
-  ENDMETHOD.
-
-  METHOD zif_abapgit_ajson_mapping~rename_node.
-
+  METHOD zif_abapgit_ajson_mapper~rename_node.
     cv_name = to_lower( cv_name ).
-
   ENDMETHOD.
 
 ENDCLASS.
-CLASS kHGwlpuwVGRXmbkWZJMoYWDnXPYsQA IMPLEMENTATION. "DEPRECATED
-  METHOD constructor.
-
-    mi_mapping_fields   = zcl_abapgit_ajson_mapping=>create_field_mapping( it_mapping_fields ).
-    mv_first_json_upper = iv_first_json_upper.
-
-  ENDMETHOD.
-  METHOD zif_abapgit_ajson_mapping~to_abap.
-
-    rv_result = mi_mapping_fields->to_abap( iv_path = iv_path
-                                            iv_name = iv_name ).
-
-    IF rv_result IS NOT INITIAL. " Mapping found
-      RETURN.
-    ENDIF.
-
-    rv_result = iv_name.
-
-    REPLACE ALL OCCURRENCES OF REGEX `([a-z])([A-Z])` IN rv_result WITH `$1_$2` ##REGEX_POSIX.
-
-  ENDMETHOD.
-  METHOD zif_abapgit_ajson_mapping~to_json.
-
-    TYPES ty_token TYPE c LENGTH 255.
-    DATA lt_tokens TYPE STANDARD TABLE OF ty_token.
-    DATA lv_from TYPE i.
-    FIELD-SYMBOLS <token> LIKE LINE OF lt_tokens.
-
-    rv_result = mi_mapping_fields->to_json( iv_path = iv_path
-                                            iv_name = iv_name ).
-
-    IF rv_result IS NOT INITIAL. " Mapping found
-      RETURN.
-    ENDIF.
-
-    rv_result = iv_name.
-
-    REPLACE ALL OCCURRENCES OF `__` IN rv_result WITH `*`.
-
-    TRANSLATE rv_result TO LOWER CASE.
-    TRANSLATE rv_result USING `/_:_~_`.
-
-    IF mv_first_json_upper = abap_true.
-      lv_from = 1.
-    ELSE.
-      lv_from = 2.
-    ENDIF.
-
-    SPLIT rv_result AT `_` INTO TABLE lt_tokens.
-    LOOP AT lt_tokens ASSIGNING <token> FROM lv_from.
-      TRANSLATE <token>(1) TO UPPER CASE.
-    ENDLOOP.
-
-    CONCATENATE LINES OF lt_tokens INTO rv_result.
-    REPLACE ALL OCCURRENCES OF `*` IN rv_result WITH `_`.
-
-  ENDMETHOD.
-
-  METHOD zif_abapgit_ajson_mapping~rename_node.
-
-  ENDMETHOD.
-
-ENDCLASS.
-
-CLASS kHGwlpuwVGRXmbkWZJMooAlevhaDMg IMPLEMENTATION.
+CLASS kHGwlIRNRsgZSwqUjRcwoAlevhaDMg IMPLEMENTATION.
 
   METHOD constructor.
     mt_queue = it_queue.
   ENDMETHOD.
 
-  METHOD zif_abapgit_ajson_mapping~rename_node.
+  METHOD zif_abapgit_ajson_mapper~rename_node.
 
     DATA ls_node LIKE is_node.
     DATA li_mapper LIKE LINE OF mt_queue.
@@ -145721,42 +145404,26 @@ CLASS kHGwlpuwVGRXmbkWZJMooAlevhaDMg IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD zif_abapgit_ajson_mapping~to_abap.
-
-  ENDMETHOD.
-
-  METHOD zif_abapgit_ajson_mapping~to_json.
-
-  ENDMETHOD.
-
 ENDCLASS.
 
-CLASS kHGwlpuwVGRXmbkWZJMorCLylKulMM IMPLEMENTATION.
+CLASS kHGwlIRNRsgZSwqUjRcwrCLylKulMM IMPLEMENTATION.
 
-  METHOD zif_abapgit_ajson_mapping~rename_node.
+  METHOD zif_abapgit_ajson_mapper~rename_node.
 
     REPLACE ALL OCCURRENCES OF REGEX `([a-z])([A-Z])` IN cv_name WITH `$1_$2` ##REGEX_POSIX.
     cv_name = to_lower( cv_name ).
 
   ENDMETHOD.
 
-  METHOD zif_abapgit_ajson_mapping~to_abap.
-
-  ENDMETHOD.
-
-  METHOD zif_abapgit_ajson_mapping~to_json.
-
-  ENDMETHOD.
-
 ENDCLASS.
 
-CLASS kHGwlpuwVGRXmbkWZJMoWRsLzEdjUi IMPLEMENTATION.
+CLASS kHGwlIRNRsgZSwqUjRcwWRsLzEdjUi IMPLEMENTATION.
 
   METHOD constructor.
     mv_first_json_upper = iv_first_json_upper.
   ENDMETHOD.
 
-  METHOD zif_abapgit_ajson_mapping~rename_node.
+  METHOD zif_abapgit_ajson_mapper~rename_node.
 
     TYPES lty_token TYPE c LENGTH 255.
     CONSTANTS lc_forced_underscore_marker TYPE c LENGTH 1 VALUE cl_abap_char_utilities=>horizontal_tab.
@@ -145783,28 +145450,12 @@ CLASS kHGwlpuwVGRXmbkWZJMoWRsLzEdjUi IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD zif_abapgit_ajson_mapping~to_abap.
-
-  ENDMETHOD.
-
-  METHOD zif_abapgit_ajson_mapping~to_json.
-
-  ENDMETHOD.
-
 ENDCLASS.
 
-CLASS zcl_abapgit_ajson_mapping IMPLEMENTATION.
-  METHOD create_camel_case.
-
-    CREATE OBJECT ri_mapping TYPE kHGwlpuwVGRXmbkWZJMoYWDnXPYsQA
-      EXPORTING
-        it_mapping_fields   = it_mapping_fields
-        iv_first_json_upper = iv_first_json_upper.
-
-  ENDMETHOD.
+CLASS zcl_abapgit_ajson_mapper_lib IMPLEMENTATION.
   METHOD create_compound_mapper.
 
-    DATA lt_queue TYPE zif_abapgit_ajson_mapping=>ty_table_of.
+    DATA lt_queue TYPE zif_abapgit_ajson_mapper=>ty_table_of.
 
     APPEND ii_mapper1 TO lt_queue.
     APPEND ii_mapper2 TO lt_queue.
@@ -145812,28 +145463,19 @@ CLASS zcl_abapgit_ajson_mapping IMPLEMENTATION.
     APPEND LINES OF it_more TO lt_queue.
     DELETE lt_queue WHERE table_line IS INITIAL.
 
-    CREATE OBJECT ri_mapping TYPE kHGwlpuwVGRXmbkWZJMooAlevhaDMg
+    CREATE OBJECT ri_mapper TYPE kHGwlIRNRsgZSwqUjRcwoAlevhaDMg
       EXPORTING
         it_queue = lt_queue.
 
   ENDMETHOD.
-  METHOD create_field_mapping.
-
-    CREATE OBJECT ri_mapping TYPE kHGwlpuwVGRXmbkWZJMoTFhfUGDgXz
-      EXPORTING
-        it_mapping_fields = it_mapping_fields.
-
-  ENDMETHOD.
   METHOD create_lower_case.
 
-    CREATE OBJECT ri_mapping TYPE kHGwlpuwVGRXmbkWZJMoIaLFAtEmIg
-      EXPORTING
-        it_mapping_fields = it_mapping_fields.
+    CREATE OBJECT ri_mapper TYPE kHGwlIRNRsgZSwqUjRcwIaLFAtEmIg.
 
   ENDMETHOD.
   METHOD create_rename.
 
-    CREATE OBJECT ri_mapping TYPE kHGwlpuwVGRXmbkWZJMocwrelrEIET
+    CREATE OBJECT ri_mapper TYPE kHGwlIRNRsgZSwqUjRcwcwrelrEIET
       EXPORTING
         it_rename_map = it_rename_map
         iv_rename_by = iv_rename_by.
@@ -145841,21 +145483,19 @@ CLASS zcl_abapgit_ajson_mapping IMPLEMENTATION.
   ENDMETHOD.
   METHOD create_to_camel_case.
 
-    CREATE OBJECT ri_mapping TYPE kHGwlpuwVGRXmbkWZJMoWRsLzEdjUi
+    CREATE OBJECT ri_mapper TYPE kHGwlIRNRsgZSwqUjRcwWRsLzEdjUi
       EXPORTING
         iv_first_json_upper = iv_first_json_upper.
 
   ENDMETHOD.
   METHOD create_to_snake_case.
 
-    CREATE OBJECT ri_mapping TYPE kHGwlpuwVGRXmbkWZJMorCLylKulMM.
+    CREATE OBJECT ri_mapper TYPE kHGwlIRNRsgZSwqUjRcwrCLylKulMM.
 
   ENDMETHOD.
   METHOD create_upper_case.
 
-    CREATE OBJECT ri_mapping TYPE kHGwlpuwVGRXmbkWZJMoayhtkOTSGN
-      EXPORTING
-        it_mapping_fields = it_mapping_fields.
+    CREATE OBJECT ri_mapper TYPE kHGwlIRNRsgZSwqUjRcwayhtkOTSGN.
 
   ENDMETHOD.
 ENDCLASS.
@@ -146880,7 +146520,6 @@ CLASS kHGwlMWhQrsNKkKXALnpXxNdxsjJjI DEFINITION FINAL.
     METHODS constructor
       IMPORTING
         !iv_corresponding  TYPE abap_bool DEFAULT abap_false
-        !ii_custom_mapping TYPE REF TO zif_abapgit_ajson_mapping OPTIONAL
         !ii_refs_initiator TYPE REF TO zif_abapgit_ajson_ref_init OPTIONAL.
 
     METHODS to_abap
@@ -146936,7 +146575,6 @@ CLASS kHGwlMWhQrsNKkKXALnpXxNdxsjJjI DEFINITION FINAL.
     DATA mt_node_type_cache TYPE HASHED TABLE OF ty_type_cache WITH UNIQUE KEY type_path.
 
     DATA mr_nodes TYPE REF TO zif_abapgit_ajson_types=>ty_nodes_ts.
-    DATA mi_custom_mapping TYPE REF TO zif_abapgit_ajson_mapping.
     DATA mi_refs_initiator TYPE REF TO zif_abapgit_ajson_ref_init.
     DATA mv_corresponding TYPE abap_bool.
 
@@ -146980,7 +146618,6 @@ ENDCLASS.
 CLASS kHGwlMWhQrsNKkKXALnpXxNdxsjJjI IMPLEMENTATION.
 
   METHOD constructor.
-    mi_custom_mapping = ii_custom_mapping.
     mi_refs_initiator = ii_refs_initiator.
     mv_corresponding  = iv_corresponding.
   ENDMETHOD.
@@ -147025,17 +146662,7 @@ CLASS kHGwlMWhQrsNKkKXALnpXxNdxsjJjI IMPLEMENTATION.
     IF sy-subrc <> 0.
 
       rs_node_type-type_path         = lv_node_type_path.
-
-      IF mi_custom_mapping IS BOUND.
-        rs_node_type-target_field_name = to_upper( mi_custom_mapping->to_abap(
-          iv_path = is_node-path
-          iv_name = is_node-name ) ).
-        IF rs_node_type-target_field_name IS INITIAL.
-          rs_node_type-target_field_name = to_upper( is_node-name ).
-        ENDIF.
-      ELSE.
-        rs_node_type-target_field_name = to_upper( is_node-name ).
-      ENDIF.
+      rs_node_type-target_field_name = to_upper( is_node-name ).
 
       CASE is_parent_type-type_kind.
         WHEN iUFTsMWhQrsNKkKXALnpdAMURRqLkF=>table.
@@ -147447,28 +147074,26 @@ CLASS kHGwlMWhQrsNKkKXALnpeJqampzabz DEFINITION FINAL.
 
     CLASS-METHODS convert
       IMPORTING
-        iv_data           TYPE any
-        is_prefix         TYPE zif_abapgit_ajson_types=>ty_path_name OPTIONAL
-        iv_array_index    TYPE i DEFAULT 0
-        ii_custom_mapping TYPE REF TO zif_abapgit_ajson_mapping OPTIONAL
-        is_opts           TYPE zif_abapgit_ajson=>ty_opts OPTIONAL
-        iv_item_order     TYPE i DEFAULT 0
+        iv_data         TYPE any
+        is_prefix       TYPE zif_abapgit_ajson_types=>ty_path_name OPTIONAL
+        iv_array_index  TYPE i DEFAULT 0
+        is_opts         TYPE zif_abapgit_ajson=>ty_opts OPTIONAL
+        iv_item_order   TYPE i DEFAULT 0
       RETURNING
-        VALUE(rt_nodes)   TYPE zif_abapgit_ajson_types=>ty_nodes_tt
+        VALUE(rt_nodes) TYPE zif_abapgit_ajson_types=>ty_nodes_tt
       RAISING
         zcx_abapgit_ajson_error.
 
     CLASS-METHODS insert_with_type
       IMPORTING
-        iv_data           TYPE any
-        iv_type           TYPE zif_abapgit_ajson_types=>ty_node_type
-        is_prefix         TYPE zif_abapgit_ajson_types=>ty_path_name OPTIONAL
-        iv_array_index    TYPE i DEFAULT 0
-        ii_custom_mapping TYPE REF TO zif_abapgit_ajson_mapping OPTIONAL
-        is_opts           TYPE zif_abapgit_ajson=>ty_opts OPTIONAL
-        iv_item_order     TYPE i DEFAULT 0
+        iv_data         TYPE any
+        iv_type         TYPE zif_abapgit_ajson_types=>ty_node_type
+        is_prefix       TYPE zif_abapgit_ajson_types=>ty_path_name OPTIONAL
+        iv_array_index  TYPE i DEFAULT 0
+        is_opts         TYPE zif_abapgit_ajson=>ty_opts OPTIONAL
+        iv_item_order   TYPE i DEFAULT 0
       RETURNING
-        VALUE(rt_nodes)   TYPE zif_abapgit_ajson_types=>ty_nodes_tt
+        VALUE(rt_nodes) TYPE zif_abapgit_ajson_types=>ty_nodes_tt
       RAISING
         zcx_abapgit_ajson_error.
 
@@ -147498,7 +147123,6 @@ CLASS kHGwlMWhQrsNKkKXALnpeJqampzabz DEFINITION FINAL.
   PRIVATE SECTION.
 
     CLASS-DATA gv_ajson_absolute_type_name TYPE string.
-    DATA mi_custom_mapping TYPE REF TO zif_abapgit_ajson_mapping.
     DATA mv_keep_item_order TYPE abap_bool.
     DATA mv_format_datetime TYPE abap_bool.
 
@@ -147606,7 +147230,6 @@ CLASS kHGwlMWhQrsNKkKXALnpeJqampzabz IMPLEMENTATION.
     lo_type = cl_abap_typedescr=>describe_by_data( iv_data ).
 
     CREATE OBJECT lo_converter.
-    lo_converter->mi_custom_mapping  = ii_custom_mapping.
     lo_converter->mv_keep_item_order = is_opts-keep_item_order.
     lo_converter->mv_format_datetime = is_opts-format_datetime.
 
@@ -147864,12 +147487,6 @@ CLASS kHGwlMWhQrsNKkKXALnpeJqampzabz IMPLEMENTATION.
     ls_node-index = iv_index.
     ls_node-order = iv_item_order.
 
-    IF mi_custom_mapping IS BOUND.
-      ls_node-name = mi_custom_mapping->to_json(
-        iv_path = is_prefix-path
-        iv_name = is_prefix-name ).
-    ENDIF.
-
     IF ls_node-name IS INITIAL.
       ls_node-name  = is_prefix-name.
     ENDIF.
@@ -147900,7 +147517,6 @@ CLASS kHGwlMWhQrsNKkKXALnpeJqampzabz IMPLEMENTATION.
     DATA lo_struc TYPE REF TO cl_abap_structdescr.
     DATA lt_comps TYPE cl_abap_structdescr=>included_view.
     DATA ls_next_prefix LIKE is_prefix.
-    DATA lv_mapping_prefix_name LIKE is_prefix-name.
     DATA lv_item_order TYPE i.
     DATA ls_root LIKE LINE OF ct_nodes.
 
@@ -147914,12 +147530,6 @@ CLASS kHGwlMWhQrsNKkKXALnpeJqampzabz IMPLEMENTATION.
     ls_root-name  = is_prefix-name.
     ls_root-type  = zif_abapgit_ajson_types=>node_type-object.
     ls_root-index = iv_index.
-
-    IF mi_custom_mapping IS BOUND.
-      ls_root-name = mi_custom_mapping->to_json(
-        iv_path = is_prefix-path
-        iv_name = is_prefix-name ).
-    ENDIF.
 
     IF ls_root-name IS INITIAL.
       ls_root-name  = is_prefix-name.
@@ -147942,21 +147552,11 @@ CLASS kHGwlMWhQrsNKkKXALnpeJqampzabz IMPLEMENTATION.
     ls_next_prefix-path = is_prefix-path && <root>-name && '/'.
 
     LOOP AT lt_comps ASSIGNING <c>.
-      CLEAR lv_mapping_prefix_name.
 
       <root>-children = <root>-children + 1.
       ls_next_prefix-name = to_lower( <c>-name ).
       ASSIGN COMPONENT <c>-name OF STRUCTURE iv_data TO <val>.
       ASSERT sy-subrc = 0.
-
-      IF mi_custom_mapping IS BOUND AND <c>-type->kind = cl_abap_typedescr=>kind_elem.
-        lv_mapping_prefix_name = mi_custom_mapping->to_json( iv_path = ls_next_prefix-path
-                                                             iv_name = ls_next_prefix-name ).
-      ENDIF.
-
-      IF lv_mapping_prefix_name IS NOT INITIAL.
-        ls_next_prefix-name = lv_mapping_prefix_name.
-      ENDIF.
 
       IF mv_keep_item_order = abap_true.
         lv_item_order = <root>-children.
@@ -147994,12 +147594,6 @@ CLASS kHGwlMWhQrsNKkKXALnpeJqampzabz IMPLEMENTATION.
     ls_root-type  = zif_abapgit_ajson_types=>node_type-array.
     ls_root-index = iv_index.
     ls_root-order = iv_item_order.
-
-    IF mi_custom_mapping IS BOUND.
-      ls_root-name = mi_custom_mapping->to_json(
-        iv_path = is_prefix-path
-        iv_name = is_prefix-name ).
-    ENDIF.
 
     IF ls_root-name IS INITIAL.
       ls_root-name  = is_prefix-name.
@@ -148042,7 +147636,6 @@ CLASS kHGwlMWhQrsNKkKXALnpeJqampzabz IMPLEMENTATION.
     lo_type = cl_abap_typedescr=>describe_by_data( iv_data ).
 
     CREATE OBJECT lo_converter.
-    lo_converter->mi_custom_mapping  = ii_custom_mapping.
     lo_converter->mv_keep_item_order = is_opts-keep_item_order.
     lo_converter->mv_format_datetime = is_opts-format_datetime.
 
@@ -148092,12 +147685,6 @@ CLASS kHGwlMWhQrsNKkKXALnpeJqampzabz IMPLEMENTATION.
     ls_node-value = iv_data.
     ls_node-type  = iv_type.
     ls_node-order = iv_item_order.
-
-    IF mi_custom_mapping IS BOUND.
-      ls_node-name = mi_custom_mapping->to_json(
-        iv_path = is_prefix-path
-        iv_name = is_prefix-name ).
-    ENDIF.
 
     IF ls_node-name IS INITIAL.
       ls_node-name  = is_prefix-name.
@@ -148247,15 +147834,15 @@ CLASS kHGwlMWhQrsNKkKXALnphFTcRDbOtm DEFINITION FINAL.
     INTERFACES iUFTsMWhQrsNKkKXALnptzVIYRIbuu.
     CLASS-METHODS new
       IMPORTING
-        ii_mapper          TYPE REF TO zif_abapgit_ajson_mapping
+        ii_mapper          TYPE REF TO zif_abapgit_ajson_mapper
       RETURNING
         VALUE(ro_instance) TYPE REF TO kHGwlMWhQrsNKkKXALnphFTcRDbOtm.
     METHODS constructor
       IMPORTING
-        ii_mapper TYPE REF TO zif_abapgit_ajson_mapping.
+        ii_mapper TYPE REF TO zif_abapgit_ajson_mapper.
 
   PRIVATE SECTION.
-    DATA mi_mapper TYPE REF TO zif_abapgit_ajson_mapping.
+    DATA mi_mapper TYPE REF TO zif_abapgit_ajson_mapper.
     DATA mr_source_tree TYPE REF TO zif_abapgit_ajson_types=>ty_nodes_ts.
     DATA mr_dest_tree TYPE REF TO zif_abapgit_ajson_types=>ty_nodes_ts.
 
@@ -148426,48 +148013,7 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
   METHOD constructor.
     ms_opts-keep_item_order = iv_keep_item_order.
     ms_opts-to_abap_corresponding_only = iv_to_abap_corresponding_only.
-    format_datetime( iv_format_datetime ).
-  ENDMETHOD.
-  METHOD create_empty.
-    CREATE OBJECT ro_instance
-      EXPORTING
-        iv_to_abap_corresponding_only = iv_to_abap_corresponding_only
-        iv_format_datetime = iv_format_datetime
-        iv_keep_item_order = iv_keep_item_order.
-    ro_instance->mi_custom_mapping = ii_custom_mapping.
-  ENDMETHOD.
-  METHOD create_from.
-
-    DATA lo_mutator_queue TYPE REF TO kHGwlMWhQrsNKkKXALnpucOpllUiAS.
-
-    IF ii_source_json IS NOT BOUND.
-      zcx_abapgit_ajson_error=>raise( 'Source not bound' ).
-    ENDIF.
-
-    CREATE OBJECT ro_instance
-      EXPORTING
-        iv_to_abap_corresponding_only = ii_source_json->opts( )-to_abap_corresponding_only
-        iv_format_datetime = ii_source_json->opts( )-format_datetime
-        iv_keep_item_order = ii_source_json->opts( )-keep_item_order.
-
-    IF ii_filter IS NOT BOUND AND ii_mapper IS NOT BOUND.
-      ro_instance->mt_json_tree = ii_source_json->mt_json_tree.
-    ELSE.
-      CREATE OBJECT lo_mutator_queue.
-      IF ii_mapper IS BOUND.
-        " Mapping goes first. But maybe it should be a freely definable queue of processors ?
-        lo_mutator_queue->add( kHGwlMWhQrsNKkKXALnphFTcRDbOtm=>new( ii_mapper ) ).
-      ENDIF.
-      IF ii_filter IS BOUND.
-        lo_mutator_queue->add( kHGwlMWhQrsNKkKXALnplwblMIpVBS=>new( ii_filter ) ).
-      ENDIF.
-      lo_mutator_queue->iUFTsMWhQrsNKkKXALnptzVIYRIbuu~run(
-        EXPORTING
-          it_source_tree = ii_source_json->mt_json_tree
-        IMPORTING
-          et_dest_tree = ro_instance->mt_json_tree ).
-    ENDIF.
-
+    zif_abapgit_ajson~format_datetime( iv_format_datetime ).
   ENDMETHOD.
   METHOD delete_subtree.
 
@@ -148513,7 +148059,7 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
 
   ENDMETHOD.
   METHOD new.
-    CREATE OBJECT ro_instance
+    CREATE OBJECT ri_instance TYPE zcl_abapgit_ajson
       EXPORTING
         iv_to_abap_corresponding_only = iv_to_abap_corresponding_only
         iv_format_datetime = iv_format_datetime
@@ -148524,18 +148070,20 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
   ENDMETHOD.
   METHOD parse.
 
+    DATA lo_instance TYPE REF TO zcl_abapgit_ajson.
     DATA lo_parser TYPE REF TO kHGwlMWhQrsNKkKXALnpfipvepHQnc.
 
-    CREATE OBJECT ro_instance.
+    CREATE OBJECT lo_instance
+      EXPORTING
+        iv_keep_item_order = iv_keep_item_order.
     CREATE OBJECT lo_parser.
-    ro_instance->mt_json_tree = lo_parser->parse(
+    lo_instance->mt_json_tree = lo_parser->parse(
       iv_json            = iv_json
       iv_keep_item_order = iv_keep_item_order ).
-    ro_instance->mi_custom_mapping = ii_custom_mapping.
-    ro_instance->ms_opts-keep_item_order = iv_keep_item_order.
 
+    ri_instance = lo_instance.
     IF iv_freeze = abap_true.
-      ro_instance->freeze( ).
+      ri_instance->freeze( ).
     ENDIF.
 
   ENDMETHOD.
@@ -148628,7 +148176,18 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
 
   ENDMETHOD.
   METHOD zif_abapgit_ajson~clone.
-    ri_json = create_from( me ).
+
+    DATA lo_new_instance TYPE REF TO zcl_abapgit_ajson.
+
+    CREATE OBJECT lo_new_instance
+      EXPORTING
+        iv_to_abap_corresponding_only = zif_abapgit_ajson~opts( )-to_abap_corresponding_only
+        iv_format_datetime            = zif_abapgit_ajson~opts( )-format_datetime
+        iv_keep_item_order            = zif_abapgit_ajson~opts( )-keep_item_order.
+
+    lo_new_instance->mt_json_tree = me->mt_json_tree.
+    ri_json = lo_new_instance.
+
   ENDMETHOD.
   METHOD zif_abapgit_ajson~delete.
 
@@ -148648,9 +148207,30 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
     rv_exists = boolc( get_item( iv_path ) IS NOT INITIAL ).
   ENDMETHOD.
   METHOD zif_abapgit_ajson~filter.
-    ri_json = create_from(
-      ii_source_json = me
-      ii_filter      = ii_filter ).
+
+    IF ii_filter IS NOT BOUND.
+      zcx_abapgit_ajson_error=>raise( 'Filter not bound' ).
+    ENDIF.
+
+    DATA lo_new_instance TYPE REF TO zcl_abapgit_ajson.
+    DATA lo_mutator_queue TYPE REF TO kHGwlMWhQrsNKkKXALnpucOpllUiAS.
+
+    CREATE OBJECT lo_new_instance
+      EXPORTING
+        iv_to_abap_corresponding_only = zif_abapgit_ajson~opts( )-to_abap_corresponding_only
+        iv_format_datetime            = zif_abapgit_ajson~opts( )-format_datetime
+        iv_keep_item_order            = zif_abapgit_ajson~opts( )-keep_item_order.
+
+    CREATE OBJECT lo_mutator_queue.
+    lo_mutator_queue->add( kHGwlMWhQrsNKkKXALnplwblMIpVBS=>new( ii_filter ) ).
+    lo_mutator_queue->iUFTsMWhQrsNKkKXALnptzVIYRIbuu~run(
+      EXPORTING
+        it_source_tree = me->mt_json_tree
+      IMPORTING
+        et_dest_tree = lo_new_instance->mt_json_tree ).
+
+    ri_json = lo_new_instance.
+
   ENDMETHOD.
   METHOD zif_abapgit_ajson~format_datetime.
     ms_opts-format_datetime = iv_use_iso.
@@ -148782,9 +148362,30 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
     ri_json = me.
   ENDMETHOD.
   METHOD zif_abapgit_ajson~map.
-    ri_json = create_from(
-      ii_source_json = me
-      ii_mapper      = ii_mapper ).
+
+    IF ii_mapper IS NOT BOUND.
+      zcx_abapgit_ajson_error=>raise( 'Mapper not bound' ).
+    ENDIF.
+
+    DATA lo_new_instance TYPE REF TO zcl_abapgit_ajson.
+    DATA lo_mutator_queue TYPE REF TO kHGwlMWhQrsNKkKXALnpucOpllUiAS.
+
+    CREATE OBJECT lo_new_instance
+      EXPORTING
+        iv_to_abap_corresponding_only = zif_abapgit_ajson~opts( )-to_abap_corresponding_only
+        iv_format_datetime            = zif_abapgit_ajson~opts( )-format_datetime
+        iv_keep_item_order            = zif_abapgit_ajson~opts( )-keep_item_order.
+
+    CREATE OBJECT lo_mutator_queue.
+    lo_mutator_queue->add( kHGwlMWhQrsNKkKXALnphFTcRDbOtm=>new( ii_mapper ) ).
+    lo_mutator_queue->iUFTsMWhQrsNKkKXALnptzVIYRIbuu~run(
+      EXPORTING
+        it_source_tree = me->mt_json_tree
+      IMPORTING
+        et_dest_tree = lo_new_instance->mt_json_tree ).
+
+    ri_json = lo_new_instance.
+
   ENDMETHOD.
   METHOD zif_abapgit_ajson~members.
 
@@ -148869,14 +148470,12 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
           is_opts            = ms_opts
           iv_data            = iv_val
           iv_type            = iv_node_type
-          is_prefix          = ls_split_path
-          ii_custom_mapping  = mi_custom_mapping ).
+          is_prefix          = ls_split_path ).
       ELSE.
         mt_json_tree = kHGwlMWhQrsNKkKXALnpeJqampzabz=>convert(
           is_opts            = ms_opts
           iv_data            = iv_val
-          is_prefix          = ls_split_path
-          ii_custom_mapping  = mi_custom_mapping ).
+          is_prefix          = ls_split_path ).
       ENDIF.
       RETURN.
     ENDIF.
@@ -148912,16 +148511,14 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
         iv_data            = iv_val
         iv_type            = iv_node_type
         iv_array_index     = lv_array_index
-        is_prefix          = ls_split_path
-        ii_custom_mapping  = mi_custom_mapping ).
+        is_prefix          = ls_split_path ).
     ELSE.
       lt_new_nodes = kHGwlMWhQrsNKkKXALnpeJqampzabz=>convert(
         is_opts            = ms_opts
         iv_item_order      = lv_item_order
         iv_data            = iv_val
         iv_array_index     = lv_array_index
-        is_prefix          = ls_split_path
-        ii_custom_mapping  = mi_custom_mapping ).
+        is_prefix          = ls_split_path ).
     ENDIF.
 
     " update nodes
@@ -149100,7 +148697,6 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
     DATA lv_path_pattern    TYPE string.
 
     CREATE OBJECT lo_section.
-    lo_section->mi_custom_mapping = mi_custom_mapping.
 
     lv_normalized_path = kHGwlMWhQrsNKkKXALnpzByNvbZmNu=>normalize_path( iv_path ).
     lv_path_len        = strlen( lv_normalized_path ).
@@ -149199,7 +148795,6 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
     CREATE OBJECT lo_to_abap
       EXPORTING
         iv_corresponding  = boolc( iv_corresponding = abap_true OR ms_opts-to_abap_corresponding_only = abap_true )
-        ii_custom_mapping = mi_custom_mapping
         ii_refs_initiator = ii_refs_initiator.
 
     lo_to_abap->to_abap(
@@ -151220,7 +150815,7 @@ CLASS zcl_abapgit_pr_enum_github IMPLEMENTATION.
     lv_url = mv_repo_url && '/pulls/' && iv_pull_number.
 
     TRY.
-        li_json = zcl_abapgit_ajson=>create_empty( ).
+        li_json = zcl_abapgit_ajson=>new( ).
         li_json->set_string(
           iv_path = '/title'
           iv_val  = iv_title ).
@@ -151280,7 +150875,7 @@ CLASS zcl_abapgit_pr_enum_github IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        li_json = zcl_abapgit_ajson=>create_empty( ).
+        li_json = zcl_abapgit_ajson=>new( ).
         li_json->set_string(
           iv_path = '/commit_title'
           iv_val  = lv_commit_title ).
@@ -151411,7 +151006,7 @@ CLASS zcl_abapgit_pr_enum_github IMPLEMENTATION.
     lv_url = mv_repo_url && '/deployments'.
 
     TRY.
-        li_json = zcl_abapgit_ajson=>create_empty( ).
+        li_json = zcl_abapgit_ajson=>new( ).
         li_json->set_string(
           iv_path = '/ref'
           iv_val  = iv_ref ).
@@ -151462,7 +151057,7 @@ CLASS zcl_abapgit_pr_enum_github IMPLEMENTATION.
     lv_url = mv_repo_url && '/deployments/' && iv_deployment_id && '/statuses'.
 
     TRY.
-        li_json = zcl_abapgit_ajson=>create_empty( ).
+        li_json = zcl_abapgit_ajson=>new( ).
         li_json->set_string(
           iv_path = '/state'
           iv_val  = iv_state ).
@@ -158876,7 +158471,7 @@ ENDCLASS.
 CLASS zcl_abapgit_data_serializer IMPLEMENTATION.
   METHOD convert_itab_to_json.
 
-    DATA lo_ajson  TYPE REF TO zcl_abapgit_ajson.
+    DATA li_ajson  TYPE REF TO zif_abapgit_ajson.
     DATA lv_string TYPE string.
     DATA lx_ajson  TYPE REF TO zcx_abapgit_ajson_error.
 
@@ -158885,19 +158480,17 @@ CLASS zcl_abapgit_data_serializer IMPLEMENTATION.
     ASSIGN ir_data->* TO <lg_tab>.
 
     TRY.
-        lo_ajson = zcl_abapgit_ajson=>create_empty( ).
-        lo_ajson->keep_item_order( ).
-        lo_ajson->set(
+        li_ajson = zcl_abapgit_ajson=>new( ).
+        li_ajson->keep_item_order( ).
+        li_ajson->set(
           iv_path = '/'
           iv_val  = <lg_tab> ).
 
         IF iv_skip_initial = abap_true.
-          lo_ajson = zcl_abapgit_ajson=>create_from(
-            ii_source_json = lo_ajson
-            ii_filter      = zcl_abapgit_ajson_filter_lib=>create_empty_filter( ) ).
+          li_ajson = li_ajson->filter( zcl_abapgit_ajson_filter_lib=>create_empty_filter( ) ).
         ENDIF.
 
-        lv_string = lo_ajson->stringify( 2 ).
+        lv_string = li_ajson->stringify( 2 ).
       CATCH zcx_abapgit_ajson_error INTO lx_ajson.
         zcx_abapgit_exception=>raise( lx_ajson->get_text( ) ).
     ENDTRY.
@@ -159021,7 +158614,7 @@ ENDCLASS.
 CLASS zcl_abapgit_data_deserializer IMPLEMENTATION.
   METHOD convert_json_to_itab.
 
-    DATA lo_ajson TYPE REF TO zcl_abapgit_ajson.
+    DATA li_ajson TYPE REF TO zif_abapgit_ajson.
     DATA lx_ajson TYPE REF TO zcx_abapgit_ajson_error.
 
     FIELD-SYMBOLS <lg_tab> TYPE ANY TABLE.
@@ -159033,9 +158626,9 @@ CLASS zcl_abapgit_data_deserializer IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        lo_ajson = zcl_abapgit_ajson=>parse( zcl_abapgit_convert=>xstring_to_string_utf8( is_file-data ) ).
-        lo_ajson->to_abap_corresponding_only( ).
-        lo_ajson->zif_abapgit_ajson~to_abap( IMPORTING ev_container = <lg_tab> ).
+        li_ajson = zcl_abapgit_ajson=>parse( zcl_abapgit_convert=>xstring_to_string_utf8( is_file-data ) ).
+        li_ajson->to_abap_corresponding_only( ).
+        li_ajson->to_abap( IMPORTING ev_container = <lg_tab> ).
       CATCH zcx_abapgit_ajson_error INTO lx_ajson.
         zcx_abapgit_exception=>raise( lx_ajson->get_text( ) ).
     ENDTRY.
@@ -159355,15 +158948,15 @@ ENDCLASS.
 CLASS zcl_abapgit_data_config IMPLEMENTATION.
   METHOD dump.
 
-    DATA lo_ajson TYPE REF TO zcl_abapgit_ajson.
+    DATA li_ajson TYPE REF TO zif_abapgit_ajson.
     DATA lx_ajson TYPE REF TO zcx_abapgit_ajson_error.
 
     TRY.
-        lo_ajson = zcl_abapgit_ajson=>create_empty( ).
-        lo_ajson->zif_abapgit_ajson~set(
+        li_ajson = zcl_abapgit_ajson=>new( ).
+        li_ajson->set(
           iv_path = '/'
           iv_val  = is_config ).
-        rv_json = zcl_abapgit_convert=>string_to_xstring_utf8( lo_ajson->stringify( 2 ) ).
+        rv_json = zcl_abapgit_convert=>string_to_xstring_utf8( li_ajson->stringify( 2 ) ).
       CATCH zcx_abapgit_ajson_error INTO lx_ajson.
         zcx_abapgit_exception=>raise( lx_ajson->get_text( ) ).
     ENDTRY.
@@ -159397,7 +158990,7 @@ CLASS zcl_abapgit_data_config IMPLEMENTATION.
 
     DATA ls_file LIKE LINE OF it_files.
     DATA ls_config TYPE zif_abapgit_data_config=>ty_config.
-    DATA lo_ajson TYPE REF TO zcl_abapgit_ajson.
+    DATA li_ajson TYPE REF TO zif_abapgit_ajson.
     DATA lx_ajson TYPE REF TO zcx_abapgit_ajson_error.
 
     CLEAR mt_config.
@@ -159406,8 +158999,8 @@ CLASS zcl_abapgit_data_config IMPLEMENTATION.
         WHERE path = zif_abapgit_data_config=>c_default_path
         AND filename CP |*.{ zif_abapgit_data_config=>c_config }.{ zif_abapgit_data_config=>c_default_format }|.
       TRY.
-          lo_ajson = zcl_abapgit_ajson=>parse( zcl_abapgit_convert=>xstring_to_string_utf8( ls_file-data ) ).
-          lo_ajson->zif_abapgit_ajson~to_abap( IMPORTING ev_container = ls_config ).
+          li_ajson = zcl_abapgit_ajson=>parse( zcl_abapgit_convert=>xstring_to_string_utf8( ls_file-data ) ).
+          li_ajson->to_abap( IMPORTING ev_container = ls_config ).
         CATCH zcx_abapgit_ajson_error INTO lx_ajson.
           zcx_abapgit_exception=>raise( lx_ajson->get_text( ) ).
       ENDTRY.
@@ -159455,7 +159048,7 @@ CLASS zcl_abapgit_data_config IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_data_persistence~load_config.
 
-    DATA lo_ajson TYPE REF TO zcl_abapgit_ajson.
+    DATA li_ajson TYPE REF TO zif_abapgit_ajson.
     DATA lx_ajson TYPE REF TO zcx_abapgit_ajson_error.
     DATA lv_json TYPE string.
 
@@ -159471,8 +159064,8 @@ CLASS zcl_abapgit_data_config IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        lo_ajson = zcl_abapgit_ajson=>parse( lv_json ).
-        lo_ajson->to_abap( IMPORTING ev_container = mt_config ).
+        li_ajson = zcl_abapgit_ajson=>parse( lv_json ).
+        li_ajson->to_abap( IMPORTING ev_container = mt_config ).
       CATCH zcx_abapgit_ajson_error INTO lx_ajson.
         zcx_abapgit_exception=>raise( lx_ajson->get_text( ) ).
     ENDTRY.
@@ -159480,7 +159073,7 @@ CLASS zcl_abapgit_data_config IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_data_persistence~save_config.
 
-    DATA lo_ajson TYPE REF TO zcl_abapgit_ajson.
+    DATA li_ajson TYPE REF TO zif_abapgit_ajson.
     DATA lx_ajson TYPE REF TO zcx_abapgit_ajson_error.
     DATA lv_json  TYPE string.
 
@@ -159490,11 +159083,11 @@ CLASS zcl_abapgit_data_config IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        lo_ajson = zcl_abapgit_ajson=>create_empty( ).
-        lo_ajson->zif_abapgit_ajson~set(
+        li_ajson = zcl_abapgit_ajson=>new( ).
+        li_ajson->set(
           iv_path = '/'
           iv_val  = mt_config ).
-        lv_json = lo_ajson->stringify( 2 ).
+        lv_json = li_ajson->stringify( 2 ).
       CATCH zcx_abapgit_ajson_error INTO lx_ajson.
         zcx_abapgit_exception=>raise( lx_ajson->get_text( ) ).
     ENDTRY.
@@ -163625,8 +163218,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-06T11:14:56.692Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-06T11:14:56.692Z`.
+* abapmerge 0.16.10 - 2026-12-07T10:16:07.325Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-07T10:16:07.325Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
