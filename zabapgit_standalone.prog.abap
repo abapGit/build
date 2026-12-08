@@ -149862,15 +149862,20 @@ CLASS zcl_abapgit_login_manager IMPLEMENTATION.
   ENDMETHOD.
   METHOD set_basic.
 
-    DATA: lv_concat TYPE string.
+    DATA: lv_concat   TYPE string,
+          lv_username TYPE string.
 
     ASSERT NOT iv_uri IS INITIAL.
 
-    IF iv_username IS INITIAL OR iv_password IS INITIAL.
+    " Leading or trailing blanks in the username are invisible but make the server answer 401 (#8045).
+    " The login popup trims them, but background mode passes the saved username straight here.
+    lv_username = shift_left( shift_right( iv_username ) ).
+
+    IF lv_username IS INITIAL OR iv_password IS INITIAL.
       RETURN.
     ENDIF.
 
-    CONCATENATE iv_username ':' iv_password INTO lv_concat.
+    CONCATENATE lv_username ':' iv_password INTO lv_concat.
 
     rv_auth = cl_http_utility=>encode_base64( lv_concat ).
 
@@ -162880,7 +162885,7 @@ CLASS lcl_password_dialog IMPLEMENTATION.
 
     CASE iv_ucomm.
       WHEN 'OK'. " Enter
-        p_user = shift_right( p_user ).
+        p_user = shift_left( shift_right( p_user ) ).
         IF p_user IS INITIAL OR p_pass IS INITIAL.
           " Empty credentials cannot be used for authentication, and returning them
           " is indistinguishable from cancelling the popup. The error message keeps
@@ -163305,8 +163310,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-08T12:04:25.142Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-08T12:04:25.142Z`.
+* abapmerge 0.16.10 - 2026-12-08T22:17:13.554Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-08T22:17:13.554Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
