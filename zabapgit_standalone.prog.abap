@@ -10705,10 +10705,12 @@ CLASS zcl_abapgit_pr_enum_github DEFINITION
 
     INTERFACES zif_abapgit_pr_enum_provider .
 
+    " iv_ghe_host: GitHub Enterprise Cloud host, eg. octocorp.ghe.com, empty for github.com
     METHODS constructor
       IMPORTING
         !iv_user_and_repo TYPE string
         !ii_http_agent    TYPE REF TO zif_abapgit_http_agent
+        !iv_ghe_host      TYPE string OPTIONAL
       RAISING
         zcx_abapgit_exception.
 
@@ -10793,6 +10795,7 @@ CLASS zcl_abapgit_pr_enum_github DEFINITION
       END OF ty_info.
 
     DATA mi_http_agent TYPE REF TO zif_abapgit_http_agent.
+    DATA mv_api_url TYPE string.
     DATA mv_repo_url TYPE string.
     DATA mv_user_and_repo TYPE string.
 
@@ -67597,6 +67600,8 @@ CLASS zcl_abapgit_flow_logic IMPLEMENTATION.
     DATA lo_github       TYPE REF TO zcl_abapgit_pr_enum_github.
     DATA lv_previous_key TYPE zif_abapgit_persistence=>ty_value.
     DATA lv_url          TYPE string.
+    DATA lv_host         TYPE string.
+    DATA lv_ghe_host     TYPE string.
     DATA lv_user         TYPE string.
     DATA lv_repo         TYPE string.
 
@@ -67613,9 +67618,10 @@ CLASS zcl_abapgit_flow_logic IMPLEMENTATION.
         li_repo_online ?= zcl_abapgit_repo_srv=>get_instance( )->get( ls_feature-repo-key ).
         lv_url = li_repo_online->get_url( ).
 
-        FIND FIRST OCCURRENCE OF REGEX 'github\.com\/([^\/]+)\/([^\/]+)'
+        " github.com or GitHub Enterprise Cloud
+        FIND FIRST OCCURRENCE OF REGEX '([^\/]+\.ghe\.com|github\.com)\/([^\/]+)\/([^\/]+)'
           IN lv_url
-          SUBMATCHES lv_user lv_repo ##REGEX_POSIX.
+          SUBMATCHES lv_host lv_user lv_repo ##REGEX_POSIX.
         IF sy-subrc <> 0.
           rs_result-skipped = rs_result-skipped + 1.
           CONTINUE.
@@ -67624,11 +67630,16 @@ CLASS zcl_abapgit_flow_logic IMPLEMENTATION.
           val = lv_repo
           regex = '\.git$'
           with = '' ) ##REGEX_POSIX.
+        CLEAR lv_ghe_host.
+        IF lv_host <> 'github.com'.
+          lv_ghe_host = lv_host.
+        ENDIF.
 
         CREATE OBJECT lo_github
           EXPORTING
             iv_user_and_repo = |{ lv_user }/{ lv_repo }|
-            ii_http_agent    = zcl_abapgit_http_agent=>create( ).
+            ii_http_agent    = zcl_abapgit_http_agent=>create( )
+            iv_ghe_host      = lv_ghe_host.
         lv_previous_key = ls_feature-repo-key.
       ENDIF.
 
@@ -150654,23 +150665,30 @@ CLASS zcl_abapgit_pr_enumerator IMPLEMENTATION.
   METHOD create_provider.
 
     DATA li_agent TYPE REF TO zif_abapgit_http_agent.
+    DATA lv_host TYPE string.
+    DATA lv_ghe_host TYPE string.
     DATA lv_user TYPE string.
     DATA lv_repo TYPE string.
 
     li_agent = zcl_abapgit_http_agent=>create( ).
 
-    FIND ALL OCCURRENCES OF REGEX 'github\.com\/([^\/]+)\/([^\/]+)'
+    " github.com or GitHub Enterprise Cloud
+    FIND ALL OCCURRENCES OF REGEX '([^\/]+\.ghe\.com|github\.com)\/([^\/]+)\/([^\/]+)'
       IN iv_repo_url
-      SUBMATCHES lv_user lv_repo ##REGEX_POSIX.
+      SUBMATCHES lv_host lv_user lv_repo ##REGEX_POSIX.
     IF sy-subrc = 0.
       lv_repo = replace(
         val = lv_repo
         regex = '\.git$'
         with = '' ) ##REGEX_POSIX.
+      IF lv_host <> 'github.com'.
+        lv_ghe_host = lv_host.
+      ENDIF.
       CREATE OBJECT ri_provider TYPE zcl_abapgit_pr_enum_github
         EXPORTING
           iv_user_and_repo = |{ lv_user }/{ lv_repo }|
-          ii_http_agent    = li_agent.
+          ii_http_agent    = li_agent
+          iv_ghe_host      = lv_ghe_host.
     ENDIF.
 
 * used in integration testing, see /test/ folder
@@ -150727,10 +150745,20 @@ CLASS zcl_abapgit_pr_enum_github IMPLEMENTATION.
   ENDMETHOD.
   METHOD constructor.
 
-    DATA lv_search TYPE string.
+    DATA lv_search  TYPE string.
+    DATA lv_web_url TYPE string.
+
+    IF iv_ghe_host IS INITIAL.
+      lv_web_url = 'https://github.com'.
+      mv_api_url = 'https://api.github.com'.
+    ELSE.
+      " GitHub Enterprise Cloud with data residency, api.SUBDOMAIN.ghe.com
+      lv_web_url = |https://{ iv_ghe_host }|.
+      mv_api_url = |https://api.{ iv_ghe_host }|.
+    ENDIF.
 
     mv_user_and_repo = iv_user_and_repo.
-    mv_repo_url   = |https://api.github.com/repos/{ iv_user_and_repo }|.
+    mv_repo_url   = |{ mv_api_url }/repos/{ iv_user_and_repo }|.
     mi_http_agent = ii_http_agent.
     mi_http_agent->global_headers( )->set(
       iv_key = 'Accept'
@@ -150747,8 +150775,7 @@ CLASS zcl_abapgit_pr_enum_github IMPLEMENTATION.
         iv_val = zcl_abapgit_login_manager=>get( mv_repo_url ) ).
     ELSE.
 * fallback, try searching for the git credentials
-      lv_search = mv_repo_url.
-      REPLACE FIRST OCCURRENCE OF 'api.github.com/repos' IN lv_search WITH 'github.com'.
+      lv_search = |{ lv_web_url }/{ iv_user_and_repo }|.
       IF zcl_abapgit_login_manager=>get( lv_search ) IS NOT INITIAL.
         mi_http_agent->global_headers( )->set(
           iv_key = 'Authorization'
@@ -150943,7 +150970,7 @@ CLASS zcl_abapgit_pr_enum_github IMPLEMENTATION.
       |\{ pullRequestId: \\"{ lv_node_id }\\" \}) \{ pullRequest \{ id \} \} \}" \}|.
 
     li_response = mi_http_agent->request(
-      iv_url     = 'https://api.github.com/graphql'
+      iv_url     = |{ mv_api_url }/graphql|
       iv_method  = zif_abapgit_http_agent=>c_methods-post
       iv_payload = lv_json ).
 
@@ -151159,9 +151186,9 @@ CLASS zcl_abapgit_pr_enum_github IMPLEMENTATION.
 
     " repo for organization or authenticated user
     IF iv_is_org = abap_true.
-      lv_url = |https://api.github.com/orgs/{ lv_owner }/repos|.
+      lv_url = |{ mv_api_url }/orgs/{ lv_owner }/repos|.
     ELSE.
-      lv_url = |https://api.github.com/user/repos|.
+      lv_url = |{ mv_api_url }/user/repos|.
     ENDIF.
 
     IF iv_private = abap_true.
@@ -163278,8 +163305,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-08T07:48:56.320Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-08T07:48:56.320Z`.
+* abapmerge 0.16.10 - 2026-12-08T12:04:25.142Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-08T12:04:25.142Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
