@@ -18567,6 +18567,7 @@ INTERFACE iUFTsvrpxwdUTiJUSNzxoTkdegmNBa.
 
   TYPES: BEGIN OF ty_task_data,
            short_text                 TYPE hr_mcshort,
+           text                       TYPE stext,
            plvar                      TYPE plvar,
            wi_text                    TYPE witext,
            method                     TYPE hrs1201,
@@ -18578,6 +18579,33 @@ INTERFACE iUFTsvrpxwdUTiJUSNzxoTkdegmNBa.
            descriptions               TYPE wstexts,
          END OF ty_task_data.
 
+  TYPES: ty_hrs1000_tt TYPE STANDARD TABLE OF hrs1000 WITH DEFAULT KEY,
+         ty_hrs1002_tt TYPE STANDARD TABLE OF hrs1002 WITH DEFAULT KEY,
+         ty_hrs1200_tt TYPE STANDARD TABLE OF hrs1200 WITH DEFAULT KEY,
+         ty_hrs1202_tt TYPE STANDARD TABLE OF hrs1202 WITH DEFAULT KEY,
+         ty_hrs1206_tt TYPE STANDARD TABLE OF hrs1206 WITH DEFAULT KEY,
+         ty_hrs1211_tt TYPE STANDARD TABLE OF hrs1211 WITH DEFAULT KEY,
+         ty_hrs1213_tt TYPE STANDARD TABLE OF hrs1213 WITH DEFAULT KEY,
+         ty_hrs1216_tt TYPE STANDARD TABLE OF hrs1216 WITH DEFAULT KEY,
+         ty_hrs1220_tt TYPE STANDARD TABLE OF hrs1220 WITH DEFAULT KEY,
+         ty_hrs1221_tt TYPE STANDARD TABLE OF hrs1221 WITH DEFAULT KEY.
+
+  TYPES: BEGIN OF ty_extra_data,
+           hrs1002 TYPE ty_hrs1002_tt,
+           hrs1200 TYPE ty_hrs1200_tt,
+           hrs1202 TYPE ty_hrs1202_tt,
+           hrs1213 TYPE ty_hrs1213_tt,
+           hrs1216 TYPE ty_hrs1216_tt,
+           hrs1220 TYPE ty_hrs1220_tt,
+           hrs1221 TYPE ty_hrs1221_tt,
+         END OF ty_extra_data.
+
+  TYPES: BEGIN OF ty_texts_data,
+           hrs1000 TYPE ty_hrs1000_tt,
+           hrs1002 TYPE ty_hrs1002_tt,
+           hrs1206 TYPE ty_hrs1206_tt,
+         END OF ty_texts_data.
+
   METHODS clear_origin_data.
   METHODS get_definition RETURNING VALUE(rs_result) TYPE ty_task_data.
   METHODS get_container RETURNING VALUE(ri_result) TYPE REF TO if_swf_cnt_container.
@@ -18585,8 +18613,11 @@ INTERFACE iUFTsvrpxwdUTiJUSNzxoTkdegmNBa.
   METHODS import_container IMPORTING iv_xml_string TYPE xstring
                            RAISING   zcx_abapgit_exception.
   METHODS create_task RAISING zcx_abapgit_exception.
+  METHODS load_for_update RAISING zcx_abapgit_exception.
   METHODS save IMPORTING iv_package TYPE devclass OPTIONAL
                RAISING   zcx_abapgit_exception.
+  METHODS save_method_binding RAISING zcx_abapgit_exception.
+  METHODS change_texts RAISING zcx_abapgit_exception.
   METHODS change_wi_text RAISING zcx_abapgit_exception.
   METHODS change_method RAISING zcx_abapgit_exception.
   METHODS change_start_events RAISING zcx_abapgit_exception.
@@ -18611,21 +18642,112 @@ CLASS zcl_abapgit_object_pdts DEFINITION
       RAISING
         zcx_abapgit_exception.
 
+    METHODS zif_abapgit_object~delete REDEFINITION.
     METHODS zif_abapgit_object~serialize REDEFINITION.
     METHODS zif_abapgit_object~deserialize REDEFINITION.
+    METHODS zif_abapgit_object~get_metadata REDEFINITION.
 
   PROTECTED SECTION.
 
   PRIVATE SECTION.
 
+    " v1.1.0 files contain every node: a missing CONTAINER_TEXTS, EXTRA_DATA or TEXTS node means
+    " "no rows". Older files never had them, so their absence must not delete anything.
+    CONSTANTS c_serializer_version TYPE string VALUE 'v1.1.0'.
+
+    CONSTANTS:
+      BEGIN OF c_scope,
+        all               TYPE c LENGTH 1 VALUE 'A',
+        main_descriptions TYPE c LENGTH 1 VALUE 'M',
+        translations      TYPE c LENGTH 1 VALUE 'T',
+        container_texts   TYPE c LENGTH 1 VALUE 'C',
+      END OF c_scope.
+
     DATA mv_objid TYPE hrobjid.
 
-    METHODS get_container_xml IMPORTING ii_task                 TYPE REF TO iUFTsvrpxwdUTiJUSNzxoTkdegmNBa
-                              RETURNING VALUE(ri_first_element) TYPE REF TO if_ixml_element
-                              RAISING   zcx_abapgit_exception.
+    METHODS get_container_xml
+      IMPORTING
+        ii_task                 TYPE REF TO iUFTsvrpxwdUTiJUSNzxoTkdegmNBa
+      RETURNING
+        VALUE(ri_first_element) TYPE REF TO if_ixml_element
+      RAISING
+        zcx_abapgit_exception.
 
-    METHODS extract_container IMPORTING io_xml           TYPE REF TO zif_abapgit_xml_input
-                              RETURNING VALUE(rv_result) TYPE xstring.
+    METHODS extract_container
+      IMPORTING
+        io_xml           TYPE REF TO zif_abapgit_xml_input
+      RETURNING
+        VALUE(rv_result) TYPE xstring.
+
+    METHODS serialize_container_texts
+      IMPORTING
+        io_xml TYPE REF TO zif_abapgit_xml_output
+      RAISING
+        zcx_abapgit_exception.
+
+    METHODS deserialize_container_texts
+      IMPORTING
+        io_xml      TYPE REF TO zif_abapgit_xml_input
+        iv_complete TYPE abap_bool
+      RAISING
+        zcx_abapgit_exception.
+
+    METHODS serialize_extra_data
+      IMPORTING
+        io_xml TYPE REF TO zif_abapgit_xml_output
+      RAISING
+        zcx_abapgit_exception.
+
+    METHODS deserialize_extra_data
+      IMPORTING
+        io_xml      TYPE REF TO zif_abapgit_xml_input
+        iv_complete TYPE abap_bool
+      RAISING
+        zcx_abapgit_exception.
+
+    METHODS serialize_texts
+      IMPORTING
+        io_xml TYPE REF TO zif_abapgit_xml_output
+      RAISING
+        zcx_abapgit_exception.
+
+    METHODS deserialize_texts
+      IMPORTING
+        io_xml      TYPE REF TO zif_abapgit_xml_input
+        iv_complete TYPE abap_bool
+      RAISING
+        zcx_abapgit_exception.
+
+    METHODS refresh_buffers.
+
+    METHODS is_translation_language
+      IMPORTING
+        iv_langu      TYPE langu
+      RETURNING
+        VALUE(rv_yes) TYPE abap_bool.
+
+    METHODS is_in_scope
+      IMPORTING
+        is_row        TYPE any
+        iv_scope      TYPE c
+      RETURNING
+        VALUE(rv_yes) TYPE abap_bool.
+
+    METHODS read_rows
+      IMPORTING
+        iv_table TYPE tabname
+        iv_scope TYPE c
+      EXPORTING
+        et_rows  TYPE STANDARD TABLE.
+
+    METHODS replace_rows
+      IMPORTING
+        iv_table    TYPE tabname
+        iv_scope    TYPE c
+        it_rows     TYPE STANDARD TABLE
+        iv_complete TYPE abap_bool
+      RAISING
+        zcx_abapgit_exception.
 
 ENDCLASS.
 CLASS zcl_abapgit_object_pers DEFINITION INHERITING FROM zcl_abapgit_objects_super FINAL.
@@ -103614,10 +103736,10 @@ CLASS zcl_abapgit_object_pdxx_super IMPLEMENTATION.
     SELECT SINGLE uname
       INTO rv_user
       FROM hrs1201
-      WHERE otype = ms_item-obj_type AND
-            objid = ms_item-obj_name.
+      WHERE otype = ms_objkey-otype AND
+            objid = ms_objkey-objid.
 
-    IF sy-subrc <> 0.
+    IF sy-subrc <> 0 OR rv_user IS INITIAL.
       rv_user = c_user_unknown.
     ENDIF.
 
@@ -103750,12 +103872,15 @@ CLASS kHGwlvrpxwdUTiJUSNzxhvMTMsAVCJ DEFINITION
 
     DATA mo_taskdef TYPE REF TO cl_workflow_task_ts.
     DATA ms_task TYPE iUFTsvrpxwdUTiJUSNzxoTkdegmNBa=>ty_task_data.
-
-    DATA: mv_objid                      TYPE hrobjid.
+    DATA mv_objid TYPE hrobjid.
 
     METHODS supply_instance RAISING zcx_abapgit_exception.
     METHODS check_subrc_for IMPORTING iv_call TYPE clike OPTIONAL
                             RAISING   zcx_abapgit_exception.
+    METHODS get_task_text RETURNING VALUE(rv_text) TYPE stext.
+    METHODS remove_user_elements
+      IMPORTING
+        ii_container TYPE REF TO if_swf_cnt_element_access_1.
 
 ENDCLASS.
 CLASS kHGwlvrpxwdUTiJUSNzxhvMTMsAVCJ IMPLEMENTATION.
@@ -103777,7 +103902,42 @@ CLASS kHGwlvrpxwdUTiJUSNzxhvMTMsAVCJ IMPLEMENTATION.
       zcx_abapgit_exception=>raise( iv_call && ' returned ' && sy-subrc ).
     ENDIF.
   ENDMETHOD.
+
+  METHOD get_task_text.
+    IF ms_task-text IS NOT INITIAL.
+      rv_text = ms_task-text.
+    ELSE.
+      rv_text = ms_task-wi_text.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD remove_user_elements.
+
+    DATA: lt_user_elements TYPE swfdnamtab,
+          lv_element       TYPE swfdname.
+
+    IF ii_container IS NOT BOUND.
+      RETURN.
+    ENDIF.
+
+    lt_user_elements = ii_container->all_elements_list( ).
+
+    LOOP AT lt_user_elements INTO lv_element.
+      IF lv_element(1) = '_'.
+        CONTINUE.
+      ENDIF.
+      TRY.
+          ii_container->element_remove( name = lv_element ).
+        CATCH cx_swf_cnt_container ##NO_HANDLER.
+          " Ignore read-only/system elements
+      ENDTRY.
+    ENDLOOP.
+
+  ENDMETHOD.
+
   METHOD supply_instance.
+
+    DATA lv_wi_text_short TYPE stext.
 
     cl_workflow_factory=>create_ts(
       EXPORTING
@@ -103794,6 +103954,10 @@ CLASS kHGwlvrpxwdUTiJUSNzxhvMTMsAVCJ IMPLEMENTATION.
 
     ms_task-wi_text                    = mo_taskdef->wi_text.
     ms_task-short_text                 = mo_taskdef->short_text.
+    lv_wi_text_short                   = mo_taskdef->wi_text.
+    IF mo_taskdef->text <> lv_wi_text_short.
+      ms_task-text = mo_taskdef->text.
+    ENDIF.
     ms_task-plvar                      = mo_taskdef->plvar.
     ms_task-method                     = mo_taskdef->method.
     ms_task-method_binding             = mo_taskdef->method_binding.
@@ -103890,27 +104054,38 @@ CLASS kHGwlvrpxwdUTiJUSNzxhvMTMsAVCJ IMPLEMENTATION.
     DATA lt_exception_list TYPE swf_cx_tab.
     DATA lx_exception TYPE REF TO cx_swf_ifs_exception.
 
-    IF iv_xml_string IS INITIAL OR mo_taskdef->container IS NOT BOUND.
+    IF mo_taskdef->container IS NOT BOUND.
       RETURN.
     ENDIF.
 
-    mo_taskdef->container->import_from_xml(
-            EXPORTING xml_stream     = iv_xml_string
-            IMPORTING exception_list = lt_exception_list ).
+*   Remove stale user elements when updating an existing task
+    remove_user_elements( mo_taskdef->container ).
 
-    IF lt_exception_list IS NOT INITIAL.
-      READ TABLE lt_exception_list INDEX 1 INTO lx_exception.
-      zcx_abapgit_exception=>raise_with_text( lx_exception ).
+    IF iv_xml_string IS NOT INITIAL.
+      mo_taskdef->container->import_from_xml(
+        EXPORTING
+          xml_stream     = iv_xml_string
+        IMPORTING
+          exception_list = lt_exception_list ).
+
+      IF lt_exception_list IS NOT INITIAL.
+        READ TABLE lt_exception_list INDEX 1 INTO lx_exception.
+        zcx_abapgit_exception=>raise_with_text( lx_exception ).
+      ENDIF.
     ENDIF.
 
   ENDMETHOD.
 
   METHOD iUFTsvrpxwdUTiJUSNzxoTkdegmNBa~create_task.
 
+    DATA lv_text TYPE stext.
+
+    lv_text = get_task_text( ).
+
     cl_workflow_factory=>create_new_ts(
       EXPORTING
         short_text          = |{ ms_task-short_text }|
-        text                = |{ ms_task-wi_text }|
+        text                = lv_text
       RECEIVING
         task_object         = mo_taskdef
       EXCEPTIONS
@@ -103920,10 +104095,47 @@ CLASS kHGwlvrpxwdUTiJUSNzxhvMTMsAVCJ IMPLEMENTATION.
     check_subrc_for( `CREATE_NEW_TS` ).
 
     kHGwlvrpxwdUTiJUSNzxpMacLYgbxq=>set_objid( iv_objid = mv_objid
-                                           io_task  = mo_taskdef ).
+                                     io_task  = mo_taskdef ).
 
     kHGwlvrpxwdUTiJUSNzxpMacLYgbxq=>set_container_id( iv_id    = |TS{ mv_objid }|
                                             io_task  = mo_taskdef ).
+
+  ENDMETHOD.
+
+  METHOD iUFTsvrpxwdUTiJUSNzxoTkdegmNBa~load_for_update.
+
+    cl_workflow_factory=>create_ts(
+      EXPORTING
+        objid                        = mv_objid
+        no_changes_allowed           = abap_false
+      RECEIVING
+        ts_inst                      = mo_taskdef
+      EXCEPTIONS
+        standard_task_does_not_exist = 1
+        object_could_not_be_locked   = 2
+        objid_not_given              = 3
+        OTHERS                       = 4 ) ##SUBRC_OK.
+
+    check_subrc_for( `CREATE_TS` ).
+
+  ENDMETHOD.
+
+  METHOD iUFTsvrpxwdUTiJUSNzxoTkdegmNBa~change_texts.
+
+    DATA lv_text TYPE stext.
+
+    lv_text = get_task_text( ).
+
+    mo_taskdef->change_texts(
+      EXPORTING
+        new_short_text      = ms_task-short_text
+        new_text            = lv_text
+      EXCEPTIONS
+        no_changes_allowed  = 1
+        text_exists_already = 2
+        OTHERS              = 3 ) ##SUBRC_OK.
+
+    check_subrc_for( `CHANGE_TEXTS` ).
 
   ENDMETHOD.
 
@@ -103970,6 +104182,42 @@ CLASS kHGwlvrpxwdUTiJUSNzxhvMTMsAVCJ IMPLEMENTATION.
 
     check_subrc_for( `SAVE_STANDARD_TASK` ).
 
+    CALL FUNCTION 'DEQUEUE_HRSOBJECT'
+      EXPORTING
+        otype   = 'TS'
+        objid   = mv_objid
+        x_otype = ' '
+        x_objid = ' '
+        _scope  = '3'.
+
+  ENDMETHOD.
+  METHOD iUFTsvrpxwdUTiJUSNzxoTkdegmNBa~save_method_binding.
+
+    DATA lt_bindings TYPE hrsmtbind.
+    FIELD-SYMBOLS <ls_binding> TYPE hrs1214.
+
+*   CL_WORKFLOW_TASK_TS=>SAVE_STANDARD_TASK has a standard SAP bug where it loops
+*   over me->method_binding into <ls_method_bind> but executes INSERT hrs1214 FROM wa_events_bind.
+*   Persist HRS1214 directly to avoid corrupting method bindings.
+    DELETE FROM hrs1214
+      WHERE otype = 'TS'
+        AND objid = mv_objid.
+
+    lt_bindings = ms_task-method_binding.
+    LOOP AT lt_bindings ASSIGNING <ls_binding>.
+      <ls_binding>-otype = 'TS'.
+      <ls_binding>-objid = mv_objid.
+      <ls_binding>-aedtm = sy-datum.
+      <ls_binding>-uname = sy-uname.
+    ENDLOOP.
+
+    IF lt_bindings IS NOT INITIAL.
+      INSERT hrs1214 FROM TABLE lt_bindings.
+      IF sy-subrc <> 0.
+        zcx_abapgit_exception=>raise( 'Error inserting HRS1214 method bindings' ).
+      ENDIF.
+    ENDIF.
+
   ENDMETHOD.
   METHOD iUFTsvrpxwdUTiJUSNzxoTkdegmNBa~change_wi_text.
 
@@ -103985,11 +104233,20 @@ CLASS kHGwlvrpxwdUTiJUSNzxhvMTMsAVCJ IMPLEMENTATION.
   ENDMETHOD.
   METHOD iUFTsvrpxwdUTiJUSNzxoTkdegmNBa~change_method.
 
-    FIELD-SYMBOLS <ls_method_binding> TYPE hrs1214.
+    DATA ls_method TYPE hrs1201.
+
+    ls_method = ms_task-method.
+
+*   CL_WORKFLOW_TASK_TS=>CHANGE_METHOD has a standard SAP bug where it validates
+*   WEB_ABLE against me->method-swotp (initial on new tasks) instead of new_method-swotp.
+*   Call once without WEB_ABLE to populate me->method, then apply WEB_ABLE if set.
+    IF ls_method-web_able IS NOT INITIAL.
+      CLEAR ls_method-web_able.
+    ENDIF.
 
     mo_taskdef->change_method(
       EXPORTING
-        new_method                   = ms_task-method    " New Method or Settings
+        new_method                   = ls_method
       EXCEPTIONS
         no_changes_allowed           = 1
         problem_method_web_enabling  = 2
@@ -103998,23 +104255,18 @@ CLASS kHGwlvrpxwdUTiJUSNzxhvMTMsAVCJ IMPLEMENTATION.
 
     check_subrc_for( `CHANGE_METHOD` ).
 
-    LOOP AT ms_task-method_binding ASSIGNING <ls_method_binding>.
-
-      mo_taskdef->change_method_binding(
+    IF ms_task-method-web_able IS NOT INITIAL.
+      mo_taskdef->change_method(
         EXPORTING
-          binding                       = <ls_method_binding>
-          delete                        = abap_false
-          insert                        = abap_true
+          new_method                   = ms_task-method
         EXCEPTIONS
-          no_changes_allowed            = 1
-          desired_action_not_clear      = 2
-          ts_cnt_element_does_not_exist = 3
-          binding_could_not_be_deleted  = 4
-          OTHERS                        = 5 ).            "#EC SUBRC_OK
+          no_changes_allowed           = 1
+          problem_method_web_enabling  = 2
+          problem_method_phon_enabling = 3
+          OTHERS                       = 4 ).             "#EC SUBRC_OK
 
-      check_subrc_for( `CHANGE_METHOD_BINDING` ).
-
-    ENDLOOP.
+      check_subrc_for( `CHANGE_METHOD` ).
+    ENDIF.
 
   ENDMETHOD.
   METHOD iUFTsvrpxwdUTiJUSNzxoTkdegmNBa~change_terminating_events.
@@ -104066,7 +104318,88 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
     ms_objkey-otype = 'TS'.
     ms_objkey-objid = ms_item-obj_name.
 
-    mv_objid = ms_item-obj_name.  "Todo: Obsolete
+    mv_objid = ms_item-obj_name.
+
+  ENDMETHOD.
+  METHOD deserialize_container_texts.
+
+    DATA lt_texts TYPE iUFTsvrpxwdUTiJUSNzxoTkdegmNBa=>ty_hrs1211_tt.
+
+    io_xml->read(
+      EXPORTING
+        iv_name = 'CONTAINER_TEXTS'
+      CHANGING
+        cg_data = lt_texts ).
+
+    replace_rows(
+      iv_table    = 'HRS1211'
+      iv_scope    = c_scope-container_texts
+      it_rows     = lt_texts
+      iv_complete = iv_complete ).
+
+  ENDMETHOD.
+  METHOD deserialize_extra_data.
+
+    DATA ls_extra TYPE iUFTsvrpxwdUTiJUSNzxoTkdegmNBa=>ty_extra_data.
+
+    io_xml->read(
+      EXPORTING
+        iv_name = 'EXTRA_DATA'
+      CHANGING
+        cg_data = ls_extra ).
+
+    replace_rows( iv_table    = 'HRS1002'
+                  iv_scope    = c_scope-main_descriptions
+                  it_rows     = ls_extra-hrs1002
+                  iv_complete = iv_complete ).
+    replace_rows( iv_table    = 'HRS1200'
+                  iv_scope    = c_scope-all
+                  it_rows     = ls_extra-hrs1200
+                  iv_complete = iv_complete ).
+    replace_rows( iv_table    = 'HRS1202'
+                  iv_scope    = c_scope-all
+                  it_rows     = ls_extra-hrs1202
+                  iv_complete = iv_complete ).
+    replace_rows( iv_table    = 'HRS1213'
+                  iv_scope    = c_scope-all
+                  it_rows     = ls_extra-hrs1213
+                  iv_complete = iv_complete ).
+    replace_rows( iv_table    = 'HRS1216'
+                  iv_scope    = c_scope-all
+                  it_rows     = ls_extra-hrs1216
+                  iv_complete = iv_complete ).
+    replace_rows( iv_table    = 'HRS1220'
+                  iv_scope    = c_scope-all
+                  it_rows     = ls_extra-hrs1220
+                  iv_complete = iv_complete ).
+    replace_rows( iv_table    = 'HRS1221'
+                  iv_scope    = c_scope-all
+                  it_rows     = ls_extra-hrs1221
+                  iv_complete = iv_complete ).
+
+  ENDMETHOD.
+  METHOD deserialize_texts.
+
+    DATA ls_texts TYPE iUFTsvrpxwdUTiJUSNzxoTkdegmNBa=>ty_texts_data.
+
+    io_xml->read(
+      EXPORTING
+        iv_name = 'TEXTS'
+      CHANGING
+        cg_data = ls_texts ).
+
+    replace_rows( iv_table    = 'HRS1000'
+                  iv_scope    = c_scope-translations
+                  it_rows     = ls_texts-hrs1000
+                  iv_complete = iv_complete ).
+    replace_rows( iv_table    = 'HRS1002'
+                  iv_scope    = c_scope-translations
+                  it_rows     = ls_texts-hrs1002
+                  iv_complete = iv_complete ).
+    replace_rows( iv_table    = 'HRS1206'
+                  iv_scope    = c_scope-translations
+                  it_rows     = ls_texts-hrs1206
+                  iv_complete = iv_complete ).
 
   ENDMETHOD.
   METHOD extract_container.
@@ -104121,7 +104454,7 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
         include_initial_values     = abap_true
         include_typenames          = abap_true
         include_change_data        = abap_true
-        include_texts              = abap_false  "Todo: Get texts to work properly #4164
+        include_texts              = abap_false
         include_extension_elements = abap_true
         save_delta_handling_info   = abap_true
         use_xslt                   = abap_false
@@ -104155,7 +104488,6 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
         ENDIF.
 
         "Remove system container elements - causing too much trouble
-        "Todo: This is a bad hack, but obsolete if we can fix todo above
         li_attributes = li_element->get_attributes( ).
         lv_name = li_attributes->get_named_item( 'NAME' )->get_value( ).
         IF lv_name(1) = '_'.
@@ -104171,10 +104503,280 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
     ENDDO.
 
   ENDMETHOD.
+  METHOD is_in_scope.
+
+    DATA: lv_langu   TYPE langu,
+          lv_element TYPE swc_elem.
+
+    FIELD-SYMBOLS <lv_value> TYPE any.
+
+    ASSIGN COMPONENT 'LANGU' OF STRUCTURE is_row TO <lv_value>.
+    IF sy-subrc = 0.
+      lv_langu = <lv_value>.
+    ENDIF.
+
+    CASE iv_scope.
+      WHEN c_scope-all.
+        rv_yes = abap_true.
+      WHEN c_scope-main_descriptions.
+        " Descriptions other than the main one (0120) are content, not translations
+        ASSIGN COMPONENT 'SUBTY' OF STRUCTURE is_row TO <lv_value>.
+        IF sy-subrc = 0 AND lv_langu = mv_language AND <lv_value> <> '0120'.
+          rv_yes = abap_true.
+        ENDIF.
+      WHEN c_scope-translations.
+        rv_yes = is_translation_language( lv_langu ).
+      WHEN c_scope-container_texts.
+        " System elements (_*) are maintained by the workflow runtime
+        ASSIGN COMPONENT 'ELEMENT' OF STRUCTURE is_row TO <lv_value>.
+        IF sy-subrc = 0.
+          lv_element = <lv_value>.
+        ENDIF.
+        IF lv_element(1) <> '_' AND
+            ( lv_langu = mv_language OR is_translation_language( lv_langu ) = abap_true ).
+          rv_yes = abap_true.
+        ENDIF.
+    ENDCASE.
+
+  ENDMETHOD.
+  METHOD is_translation_language.
+
+    DATA lt_language_filter TYPE zif_abapgit_environment=>ty_system_language_filter.
+
+    IF iv_langu = mv_language OR mo_i18n_params->ms_params-main_language_only = abap_true.
+      RETURN.
+    ENDIF.
+
+    lt_language_filter = mo_i18n_params->build_language_filter( ).
+    rv_yes = boolc( iv_langu IN lt_language_filter ).
+
+  ENDMETHOD.
+  METHOD read_rows.
+
+    DATA: lv_where TYPE string,
+          lv_tabix TYPE i.
+
+    FIELD-SYMBOLS: <ls_row>   TYPE any,
+                   <lv_value> TYPE any.
+
+    CLEAR et_rows.
+
+    lv_where = |OTYPE = '{ ms_objkey-otype }' AND OBJID = '{ ms_objkey-objid }'|.
+
+    SELECT * FROM (iv_table)
+      INTO TABLE et_rows
+      WHERE (lv_where)
+      ORDER BY PRIMARY KEY.
+
+    LOOP AT et_rows ASSIGNING <ls_row>.
+      lv_tabix = sy-tabix.
+      IF is_in_scope( is_row   = <ls_row>
+                      iv_scope = iv_scope ) = abap_false.
+        DELETE et_rows INDEX lv_tabix.
+        CONTINUE.
+      ENDIF.
+      ASSIGN COMPONENT 'AEDTM' OF STRUCTURE <ls_row> TO <lv_value>.
+      IF sy-subrc = 0.
+        CLEAR <lv_value>.
+      ENDIF.
+      ASSIGN COMPONENT 'UNAME' OF STRUCTURE <ls_row> TO <lv_value>.
+      IF sy-subrc = 0.
+        CLEAR <lv_value>.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD refresh_buffers.
+
+    CALL FUNCTION 'RH_REFRESH_HRS_BUFFER'
+      EXPORTING
+        act_otype = ms_objkey-otype
+        act_objid = ms_objkey-objid.
+
+    CALL FUNCTION 'RH_WF_OM_INDICES_TIMESTAMP_CIN'.
+
+  ENDMETHOD.
+  METHOD replace_rows.
+
+    DATA: lr_existing TYPE REF TO data,
+          lr_rows     TYPE REF TO data,
+          lv_tabix    TYPE i.
+
+    FIELD-SYMBOLS: <lt_existing> TYPE STANDARD TABLE,
+                   <lt_rows>     TYPE STANDARD TABLE,
+                   <ls_row>      TYPE any,
+                   <lv_value>    TYPE any.
+
+    " Files before v1.1.0 never contained these rows, so leave the system's rows alone
+    IF iv_complete = abap_false AND it_rows IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    CREATE DATA lr_existing TYPE STANDARD TABLE OF (iv_table).
+    ASSIGN lr_existing->* TO <lt_existing>.
+
+    read_rows( EXPORTING iv_table = iv_table
+                         iv_scope = iv_scope
+               IMPORTING et_rows  = <lt_existing> ).
+
+    IF <lt_existing> IS NOT INITIAL.
+      DELETE (iv_table) FROM TABLE <lt_existing>.
+    ENDIF.
+
+    CREATE DATA lr_rows TYPE STANDARD TABLE OF (iv_table).
+    ASSIGN lr_rows->* TO <lt_rows>.
+    <lt_rows> = it_rows.
+
+    LOOP AT <lt_rows> ASSIGNING <ls_row>.
+      lv_tabix = sy-tabix.
+      ASSIGN COMPONENT 'OTYPE' OF STRUCTURE <ls_row> TO <lv_value>.
+      <lv_value> = ms_objkey-otype.
+      ASSIGN COMPONENT 'OBJID' OF STRUCTURE <ls_row> TO <lv_value>.
+      <lv_value> = ms_objkey-objid.
+      IF is_in_scope( is_row   = <ls_row>
+                      iv_scope = iv_scope ) = abap_false.
+        DELETE <lt_rows> INDEX lv_tabix.
+        CONTINUE.
+      ENDIF.
+      ASSIGN COMPONENT 'AEDTM' OF STRUCTURE <ls_row> TO <lv_value>.
+      IF sy-subrc = 0.
+        <lv_value> = sy-datum.
+      ENDIF.
+      ASSIGN COMPONENT 'UNAME' OF STRUCTURE <ls_row> TO <lv_value>.
+      IF sy-subrc = 0.
+        <lv_value> = sy-uname.
+      ENDIF.
+    ENDLOOP.
+
+    IF <lt_rows> IS NOT INITIAL.
+      MODIFY (iv_table) FROM TABLE <lt_rows>.
+      IF sy-subrc <> 0.
+        zcx_abapgit_exception=>raise( |Error updating { iv_table }| ).
+      ENDIF.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD serialize_container_texts.
+
+    DATA lt_texts TYPE iUFTsvrpxwdUTiJUSNzxoTkdegmNBa=>ty_hrs1211_tt.
+
+    read_rows( EXPORTING iv_table = 'HRS1211'
+                         iv_scope = c_scope-container_texts
+               IMPORTING et_rows  = lt_texts ).
+
+    IF lt_texts IS NOT INITIAL.
+      io_xml->add(
+        iv_name = 'CONTAINER_TEXTS'
+        ig_data = lt_texts ).
+    ENDIF.
+
+  ENDMETHOD.
+  METHOD serialize_extra_data.
+
+    DATA ls_extra TYPE iUFTsvrpxwdUTiJUSNzxoTkdegmNBa=>ty_extra_data.
+
+    read_rows( EXPORTING iv_table = 'HRS1002'
+                         iv_scope = c_scope-main_descriptions
+               IMPORTING et_rows  = ls_extra-hrs1002 ).
+    read_rows( EXPORTING iv_table = 'HRS1200'
+                         iv_scope = c_scope-all
+               IMPORTING et_rows  = ls_extra-hrs1200 ).
+    read_rows( EXPORTING iv_table = 'HRS1202'
+                         iv_scope = c_scope-all
+               IMPORTING et_rows  = ls_extra-hrs1202 ).
+    read_rows( EXPORTING iv_table = 'HRS1213'
+                         iv_scope = c_scope-all
+               IMPORTING et_rows  = ls_extra-hrs1213 ).
+    read_rows( EXPORTING iv_table = 'HRS1216'
+                         iv_scope = c_scope-all
+               IMPORTING et_rows  = ls_extra-hrs1216 ).
+    read_rows( EXPORTING iv_table = 'HRS1220'
+                         iv_scope = c_scope-all
+               IMPORTING et_rows  = ls_extra-hrs1220 ).
+    read_rows( EXPORTING iv_table = 'HRS1221'
+                         iv_scope = c_scope-all
+               IMPORTING et_rows  = ls_extra-hrs1221 ).
+
+    IF ls_extra IS NOT INITIAL.
+      io_xml->add(
+        iv_name = 'EXTRA_DATA'
+        ig_data = ls_extra ).
+    ENDIF.
+
+  ENDMETHOD.
+  METHOD serialize_texts.
+
+    DATA ls_texts TYPE iUFTsvrpxwdUTiJUSNzxoTkdegmNBa=>ty_texts_data.
+
+    read_rows( EXPORTING iv_table = 'HRS1000'
+                         iv_scope = c_scope-translations
+               IMPORTING et_rows  = ls_texts-hrs1000 ).
+    read_rows( EXPORTING iv_table = 'HRS1002'
+                         iv_scope = c_scope-translations
+               IMPORTING et_rows  = ls_texts-hrs1002 ).
+    read_rows( EXPORTING iv_table = 'HRS1206'
+                         iv_scope = c_scope-translations
+               IMPORTING et_rows  = ls_texts-hrs1206 ).
+
+    IF ls_texts IS NOT INITIAL.
+      io_xml->add(
+        iv_name = 'TEXTS'
+        ig_data = ls_texts ).
+    ENDIF.
+
+  ENDMETHOD.
+  METHOD zif_abapgit_object~delete.
+
+    CALL FUNCTION 'RH_HRS_DELETE_HRP_CLEAN_UP'
+      EXPORTING
+        act_otype    = ms_objkey-otype
+        act_objid    = ms_objkey-objid
+        commit_flg   = abap_false
+      EXCEPTIONS
+        no_authority = 1
+        OTHERS       = 2.
+    IF sy-subrc <> 0.
+      zcx_abapgit_exception=>raise_t100( ).
+    ENDIF.
+
+    DELETE FROM hrs1000 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1002 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1200 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1201 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1202 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1206 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1210 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1211 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1212 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1213 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1214 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1216 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1220 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrs1221 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrscont WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM swdscntidx WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+    DELETE FROM hrsobject WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
+
+    zcl_abapgit_factory=>get_cts_api( )->insert_transport_object(
+      iv_object    = ms_item-obj_type
+      iv_obj_name  = ms_item-obj_name
+      iv_package   = iv_package
+      iv_transport = iv_transport
+      iv_language  = mv_language
+      iv_mode      = zif_abapgit_cts_api=>c_transport_mode-delete ).
+
+    tadir_delete( ).
+
+    refresh_buffers( ).
+
+  ENDMETHOD.
   METHOD zif_abapgit_object~deserialize.
 
     DATA: ls_task       TYPE iUFTsvrpxwdUTiJUSNzxoTkdegmNBa=>ty_task_data,
           lv_xml_string TYPE xstring,
+          lv_complete   TYPE abap_bool,
           li_task       TYPE REF TO iUFTsvrpxwdUTiJUSNzxoTkdegmNBa.
 
     io_xml->read( EXPORTING iv_name = 'PDTS'
@@ -104184,7 +104786,13 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
                       iv_objid     = mv_objid
                       is_task_data = ls_task ).
 
-    li_task->create_task( ).
+    IF zif_abapgit_object~exists( ) = abap_true.
+      li_task->load_for_update( ).
+      li_task->change_texts( ).
+    ELSE.
+      li_task->create_task( ).
+    ENDIF.
+
     li_task->change_wi_text( ).
     li_task->change_method( ).
 
@@ -104198,8 +104806,27 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
     tadir_insert( iv_package ).
 
     li_task->save( iv_package ).
+    li_task->save_method_binding( ).
+
+    lv_complete = boolc( io_xml->get_metadata( )-version = c_serializer_version ).
+
+    deserialize_container_texts( io_xml      = io_xml
+                                 iv_complete = lv_complete ).
+    deserialize_extra_data( io_xml      = io_xml
+                            iv_complete = lv_complete ).
+    deserialize_texts( io_xml      = io_xml
+                       iv_complete = lv_complete ).
+
+    refresh_buffers( ).
 
   ENDMETHOD.
+  METHOD zif_abapgit_object~get_metadata.
+
+    rs_metadata = super->zif_abapgit_object~get_metadata( ).
+    rs_metadata-version = c_serializer_version.
+
+  ENDMETHOD.
+
   METHOD zif_abapgit_object~serialize.
 
     DATA li_task          TYPE REF TO iUFTsvrpxwdUTiJUSNzxoTkdegmNBa.
@@ -104215,6 +104842,10 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
       io_xml->add_xml( iv_name = 'CONTAINER'
                        ii_xml  = li_container_xml ).
     ENDIF.
+
+    serialize_container_texts( io_xml ).
+    serialize_extra_data( io_xml ).
+    serialize_texts( io_xml ).
 
   ENDMETHOD.
 ENDCLASS.
@@ -163334,8 +163965,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-10T12:57:58.463Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-10T12:57:58.463Z`.
+* abapmerge 0.16.10 - 2026-12-10T12:59:56.050Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-10T12:59:56.050Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
