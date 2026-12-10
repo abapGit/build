@@ -15609,6 +15609,8 @@ CLASS zcl_abapgit_objects_super DEFINITION
       RAISING
         zcx_abapgit_exception .
     METHODS get_abap_language_version
+      IMPORTING
+        !ig_header                      TYPE any OPTIONAL
       RETURNING
         VALUE(rv_abap_language_version) TYPE uccheck
       RAISING
@@ -16079,6 +16081,7 @@ CLASS zcl_abapgit_object_tabl DEFINITION
     "! get additional data like table authorization group
     "! @parameter iv_tabname | name of the table
     METHODS read_extras IMPORTING iv_tabname            TYPE ddobjname
+                                  is_dd02v              TYPE dd02v OPTIONAL
                         RETURNING VALUE(rs_tabl_extras) TYPE zif_abapgit_object_tabl=>ty_tabl_extras
                         RAISING   zcx_abapgit_exception.
 
@@ -79822,6 +79825,21 @@ CLASS zcl_abapgit_objects_super IMPLEMENTATION.
   ENDMETHOD.
   METHOD get_abap_language_version.
 
+    FIELD-SYMBOLS <lv_abap_language_version> TYPE any.
+
+    IF ms_item-abap_language_version = zcl_abapgit_abap_language_vers=>c_no_abap_language_version.
+      RETURN.
+    ENDIF.
+
+    IF ig_header IS SUPPLIED.
+      ASSIGN COMPONENT 'ABAP_LANGUAGE_VERSION' OF STRUCTURE ig_header TO <lv_abap_language_version>.
+      IF sy-subrc = 0.
+        rv_abap_language_version = <lv_abap_language_version>.
+        clear_abap_language_version( CHANGING cv_abap_language_version = rv_abap_language_version ).
+        RETURN.
+      ENDIF.
+    ENDIF.
+
     " This is limited to DDIC objects
     TRY.
         CALL METHOD ('CL_DD_ABAP_LANGUAGE_VERSION')=>get_abap_language_version
@@ -89920,7 +89938,7 @@ CLASS zcl_abapgit_object_ttyp IMPLEMENTATION.
     io_xml->add( iv_name = 'DD43V'
                  ig_data = lt_dd43v ).
 
-    ls_extra-abap_language_version = get_abap_language_version( ).
+    ls_extra-abap_language_version = get_abap_language_version( ls_dd40v ).
 
     io_xml->add( iv_name = 'DD40L_EXTRA'
                  ig_data = ls_extra ).
@@ -114548,7 +114566,7 @@ CLASS zcl_abapgit_object_enqu IMPLEMENTATION.
     io_xml->add( ig_data = lt_dd27p
                  iv_name = 'DD27P_TABLE' ).
 
-    ls_extra-abap_language_version = get_abap_language_version( ).
+    ls_extra-abap_language_version = get_abap_language_version( ls_dd25v ).
 
     io_xml->add( iv_name = 'DD25L_EXTRA'
                  ig_data = ls_extra ).
@@ -117007,7 +117025,7 @@ CLASS zcl_abapgit_object_dtel IMPLEMENTATION.
       CLEAR ls_dd04v-authclass.
     ENDIF.
 
-    ls_extra-abap_language_version = get_abap_language_version( ).
+    ls_extra-abap_language_version = get_abap_language_version( ls_dd04v ).
 
     IF mv_aff_enabled = abap_true.
       lv_json = kHGwlgwyOwAwOIgTLIqLrsxFJiznPf=>serialize(
@@ -118946,7 +118964,7 @@ CLASS zcl_abapgit_object_doma IMPLEMENTATION.
       io_xml->add( iv_name = 'DD07V_TAB'
                    ig_data = lt_dd07v ).
 
-      ls_extra-abap_language_version = get_abap_language_version( ).
+      ls_extra-abap_language_version = get_abap_language_version( ls_dd01v ).
 
       io_xml->add( iv_name = 'DD01L_EXTRA'
                    ig_data = ls_extra ).
@@ -120576,7 +120594,7 @@ CLASS zcl_abapgit_object_ddls IMPLEMENTATION.
 
     ASSIGN COMPONENT 'ABAP_LANGUAGE_VERSION' OF STRUCTURE cg_data TO <lg_abap_language_version>.
     IF sy-subrc = 0.
-      <lg_abap_language_version> = get_abap_language_version( ).
+      <lg_abap_language_version> = get_abap_language_version( cg_data ).
     ENDIF.
 
   ENDMETHOD.
@@ -131736,7 +131754,11 @@ CLASS zcl_abapgit_object_tabl IMPLEMENTATION.
 
     SELECT SINGLE * FROM tddat INTO rs_tabl_extras-tddat WHERE tabname = iv_tabname.
 
-    rs_tabl_extras-abap_language_version = get_abap_language_version( ).
+    IF is_dd02v IS SUPPLIED.
+      rs_tabl_extras-abap_language_version = get_abap_language_version( is_dd02v ).
+    ELSE.
+      rs_tabl_extras-abap_language_version = get_abap_language_version( ).
+    ENDIF.
 
   ENDMETHOD.
   METHOD serialize_idoc_segment.
@@ -132254,7 +132276,9 @@ CLASS zcl_abapgit_object_tabl IMPLEMENTATION.
 
     serialize_idoc_segment( CHANGING cs_internal = ls_internal ).
 
-    ls_internal-extras = read_extras( lv_name ).
+    ls_internal-extras = read_extras(
+      iv_tabname = lv_name
+      is_dd02v   = ls_internal-dd02v ).
 
     kHGwlQLjNyVXWLuOOyJYhJlIeXZtBb=>add(
       io_xml      = io_xml
@@ -163310,8 +163334,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-08T22:17:13.554Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-08T22:17:13.554Z`.
+* abapmerge 0.16.10 - 2026-12-10T12:57:58.463Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-10T12:57:58.463Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
