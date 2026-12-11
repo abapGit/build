@@ -18724,7 +18724,9 @@ CLASS zcl_abapgit_object_pdts DEFINITION
         iv_table TYPE tabname
         iv_scope TYPE c
       EXPORTING
-        et_rows  TYPE STANDARD TABLE.
+        et_rows  TYPE STANDARD TABLE
+      RAISING
+        zcx_abapgit_exception.
 
     METHODS replace_rows
       IMPORTING
@@ -31950,6 +31952,13 @@ CLASS zcl_abapgit_utils DEFINITION
         !iv_data TYPE string
       RAISING
         zcx_abapgit_exception.
+    CLASS-METHODS check_table_name
+      IMPORTING
+        iv_table        TYPE csequence
+      RETURNING
+        VALUE(rv_table) TYPE string
+      RAISING
+        zcx_abapgit_exception.
   PROTECTED SECTION.
   PRIVATE SECTION.
 ENDCLASS.
@@ -32797,6 +32806,17 @@ CLASS zcl_abapgit_utils IMPLEMENTATION.
        iv_data NS cl_abap_char_utilities=>cr_lf.
       zcx_abapgit_exception=>raise( 'Incorrect source format: Requires CRLF instead of LF' ).
     ENDIF.
+
+  ENDMETHOD.
+  METHOD check_table_name.
+
+    TRY.
+        rv_table = cl_abap_dyn_prg=>check_table_name_str(
+          val      = iv_table
+          packages = '' ).
+      CATCH cx_abap_not_a_table cx_abap_not_in_package.
+        zcx_abapgit_exception=>raise( |Invalid database table { iv_table }| ).
+    ENDTRY.
 
   ENDMETHOD.
   METHOD is_binary.
@@ -52377,17 +52397,20 @@ CLASS zcl_abapgit_gui_page_data IMPLEMENTATION.
   METHOD validate_where_clause.
 
     DATA:
+      lv_table TYPE string,
       lv_where TYPE string,
       lv_count TYPE i,
       lv_total TYPE i,
       lx_error TYPE REF TO cx_root.
 
+    lv_table = zcl_abapgit_utils=>check_table_name( iv_table_name ).
+
     TRY.
         IF it_where IS INITIAL.
-          SELECT COUNT(*) FROM (iv_table_name) INTO lv_total.
+          SELECT COUNT(*) FROM (lv_table) INTO lv_total.
         ELSE.
           LOOP AT it_where INTO lv_where.
-            SELECT COUNT(*) FROM (iv_table_name) INTO lv_count WHERE (lv_where).
+            SELECT COUNT(*) FROM (lv_table) INTO lv_count WHERE (lv_where).
             lv_total = lv_total + lv_count.
           ENDLOOP.
         ENDIF.
@@ -81883,25 +81906,17 @@ CLASS zcl_abapgit_objects_generic IMPLEMENTATION.
 
     DATA: lv_where_clause TYPE string,
           lv_primary      TYPE objsl-tobj_name,
-          lv_table        TYPE string,
           lr_table_line   TYPE REF TO data.
 
     FIELD-SYMBOLS: <lg_table_line> TYPE any.
-    lv_primary = get_primary_table( ).
-    TRY.
-        lv_table = cl_abap_dyn_prg=>check_table_name_str(
-          val      = lv_primary
-          packages = '' ).
-      CATCH cx_abap_not_a_table cx_abap_not_in_package.
-        zcx_abapgit_exception=>raise( |Invalid database table { lv_primary }| ).
-    ENDTRY.
 
+    lv_primary = zcl_abapgit_utils=>check_table_name( get_primary_table( ) ).
     lv_where_clause = get_where_clause( lv_primary ).
 
     CREATE DATA lr_table_line TYPE (lv_primary).
     ASSIGN lr_table_line->* TO <lg_table_line>.
 
-    SELECT SINGLE * FROM (lv_table) INTO <lg_table_line> WHERE (lv_where_clause).
+    SELECT SINGLE * FROM (lv_primary) INTO <lg_table_line> WHERE (lv_where_clause).
     rv_bool = boolc( sy-dbcnt > 0 ).
 
   ENDMETHOD.
@@ -82093,13 +82108,7 @@ CLASS zcl_abapgit_objects_generic IMPLEMENTATION.
                    <ls_object_table> LIKE LINE OF mt_object_table.
     LOOP AT mt_object_table ASSIGNING <ls_object_table>.
 
-      TRY.
-          lv_table = cl_abap_dyn_prg=>check_table_name_str(
-            val      = <ls_object_table>-tobj_name
-            packages = '' ).
-        CATCH cx_abap_not_a_table cx_abap_not_in_package.
-          zcx_abapgit_exception=>raise( |Invalid database table { <ls_object_table>-tobj_name }| ).
-      ENDTRY.
+      lv_table = zcl_abapgit_utils=>check_table_name( <ls_object_table>-tobj_name ).
 
       CREATE DATA lr_ref TYPE STANDARD TABLE OF (<ls_object_table>-tobj_name).
       ASSIGN lr_ref->* TO <lt_data>.
@@ -82125,18 +82134,11 @@ CLASS zcl_abapgit_objects_generic IMPLEMENTATION.
 
     DATA: lv_where   TYPE string,
           lv_primary TYPE objsl-tobj_name,
-          lv_table   TYPE string,
           lr_ref     TYPE REF TO data.
 
     FIELD-SYMBOLS: <lt_data> TYPE STANDARD TABLE.
-    lv_primary = get_primary_table( ).
-    TRY.
-        lv_table = cl_abap_dyn_prg=>check_table_name_str(
-          val      = lv_primary
-          packages = '' ).
-      CATCH cx_abap_not_a_table cx_abap_not_in_package.
-        zcx_abapgit_exception=>raise( |Invalid database table { lv_primary }| ).
-    ENDTRY.
+
+    lv_primary = zcl_abapgit_utils=>check_table_name( get_primary_table( ) ).
 
     CREATE DATA lr_ref TYPE STANDARD TABLE OF (lv_primary).
     ASSIGN lr_ref->* TO <lt_data>.
@@ -82156,7 +82158,7 @@ CLASS zcl_abapgit_objects_generic IMPLEMENTATION.
     lv_where = get_where_clause( lv_primary ).
 
 *  validate that max one local instance was affected by the import
-    SELECT COUNT(*) FROM (lv_table) WHERE (lv_where).
+    SELECT COUNT(*) FROM (lv_primary) WHERE (lv_where).
     IF sy-dbcnt > 1.
       zcx_abapgit_exception=>raise( |More than one instance exists locally in primary table { lv_primary }| ).
     ENDIF.
@@ -105263,6 +105265,7 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
   METHOD read_rows.
 
     DATA: lv_where TYPE string,
+          lv_table TYPE string,
           lv_tabix TYPE i.
 
     FIELD-SYMBOLS: <ls_row>   TYPE any,
@@ -105272,7 +105275,9 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
 
     lv_where = |OTYPE = '{ ms_objkey-otype }' AND OBJID = '{ ms_objkey-objid }'|.
 
-    SELECT * FROM (iv_table)
+    lv_table = zcl_abapgit_utils=>check_table_name( iv_table ).
+
+    SELECT * FROM (lv_table)
       INTO TABLE et_rows
       WHERE (lv_where)
       ORDER BY PRIMARY KEY.
@@ -105295,7 +105300,6 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
     ENDLOOP.
 
   ENDMETHOD.
-
   METHOD refresh_buffers.
 
     CALL FUNCTION 'RH_REFRESH_HRS_BUFFER'
@@ -105366,7 +105370,6 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
     ENDIF.
 
   ENDMETHOD.
-
   METHOD serialize_container_texts.
 
     DATA lt_texts TYPE iUFTsvrpxwdUTiJUSNzxoTkdegmNBa=>ty_hrs1211_tt.
@@ -105489,11 +105492,11 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
           li_task       TYPE REF TO iUFTsvrpxwdUTiJUSNzxoTkdegmNBa.
 
     io_xml->read( EXPORTING iv_name = 'PDTS'
-      CHANGING cg_data = ls_task ).
+                  CHANGING  cg_data = ls_task ).
 
     li_task = kHGwlvrpxwdUTiJUSNzxhvMTMsAVCJ=>create(
-                      iv_objid     = mv_objid
-                      is_task_data = ls_task ).
+      iv_objid     = mv_objid
+      is_task_data = ls_task ).
 
     IF zif_abapgit_object~exists( ) = abap_true.
       li_task->load_for_update( ).
@@ -105535,7 +105538,6 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
     rs_metadata-version = c_serializer_version.
 
   ENDMETHOD.
-
   METHOD zif_abapgit_object~serialize.
 
     DATA li_task          TYPE REF TO iUFTsvrpxwdUTiJUSNzxoTkdegmNBa.
@@ -144725,22 +144727,20 @@ CLASS zcl_abapgit_object_desd IMPLEMENTATION.
 ENDCLASS.
 
 CLASS zcl_abapgit_object_cota IMPLEMENTATION.
-
   METHOD zif_abapgit_object~changed_by.
     DATA lx_error TYPE REF TO cx_root.
     TRY.
-        SELECT SINGLE changedby FROM ('sapcontargethead') INTO rv_user
+        SELECT SINGLE changedby FROM ('SAPCONTARGETHEAD') INTO rv_user
           WHERE id = ms_item-obj_name AND version = 'I'.
 
         IF rv_user IS INITIAL.
-          SELECT SINGLE changedby FROM ('sapcontargethead') INTO rv_user
+          SELECT SINGLE changedby FROM ('SAPCONTARGETHEAD') INTO rv_user
             WHERE id = ms_item-obj_name AND version = 'A'.
         ENDIF.
       CATCH cx_root INTO lx_error.
         zcx_abapgit_exception=>raise_with_text( lx_error ).
     ENDTRY.
   ENDMETHOD.
-
   METHOD zif_abapgit_object~delete.
     DATA lx_error TYPE REF TO cx_root.
     DATA lv_cota_name TYPE c LENGTH 30.
@@ -159985,13 +159985,7 @@ CLASS zcl_abapgit_data_serializer IMPLEMENTATION.
 
     FIELD-SYMBOLS <lg_tab> TYPE ANY TABLE.
 
-    TRY.
-        lv_table = cl_abap_dyn_prg=>check_table_name_str(
-          val      = iv_name
-          packages = '' ).
-      CATCH cx_abap_not_a_table cx_abap_not_in_package.
-        zcx_abapgit_exception=>raise( |Invalid database table { iv_name }| ).
-    ENDTRY.
+    lv_table = zcl_abapgit_utils=>check_table_name( iv_name ).
     rr_data = zcl_abapgit_data_utils=>build_table_itab( lv_table ).
     ASSIGN rr_data->* TO <lg_tab>.
 
@@ -160236,13 +160230,7 @@ CLASS zcl_abapgit_data_deserializer IMPLEMENTATION.
 
     FIELD-SYMBOLS <lg_tab> TYPE ANY TABLE.
 
-    TRY.
-        lv_table = cl_abap_dyn_prg=>check_table_name_str(
-          val      = iv_name
-          packages = '' ).
-      CATCH cx_abap_not_a_table cx_abap_not_in_package.
-        zcx_abapgit_exception=>raise( |Invalid database table { iv_name }| ).
-    ENDTRY.
+    lv_table = zcl_abapgit_utils=>check_table_name( iv_name ).
     rr_data = zcl_abapgit_data_utils=>build_table_itab( lv_table ).
     ASSIGN rr_data->* TO <lg_tab>.
 
@@ -164722,8 +164710,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-11T17:16:51.100Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-11T17:16:51.100Z`.
+* abapmerge 0.16.10 - 2026-12-11T17:22:17.357Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-11T17:22:17.357Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
