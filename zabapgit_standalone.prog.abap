@@ -6254,6 +6254,14 @@ INTERFACE zif_abapgit_exit.
     RETURNING
       VALUE(rv_filename) TYPE string.
 
+  METHODS adjust_pull_decisions
+    IMPORTING
+      !ii_repo   TYPE REF TO zif_abapgit_repo
+    CHANGING
+      !cs_checks TYPE zif_abapgit_definitions=>ty_deserialize_checks
+    RAISING
+      zcx_abapgit_exception.
+
   METHODS allow_sap_objects
     RETURNING
       VALUE(rv_allowed) TYPE abap_bool.
@@ -74997,7 +75005,8 @@ CLASS zcl_abapgit_repo IMPLEMENTATION.
   METHOD zif_abapgit_repo~deserialize_checks.
 
     DATA: lt_requirements TYPE zif_abapgit_dot_abapgit=>ty_requirement_tt,
-          lt_dependencies TYPE zif_abapgit_apack_definitions=>ty_dependencies.
+          lt_dependencies TYPE zif_abapgit_apack_definitions=>ty_dependencies,
+          li_exit         TYPE REF TO zif_abapgit_exit.
 
     zcl_abapgit_exit=>get_instance( )->validate_before_pull( me ).
 
@@ -75023,6 +75032,13 @@ CLASS zcl_abapgit_repo IMPLEMENTATION.
         ii_config    = get_remote_data_config( )
         it_overwrite = rs_checks-overwrite ).
     ENDIF.
+
+    li_exit = zcl_abapgit_exit=>get_instance( ).
+    li_exit->adjust_pull_decisions(
+      EXPORTING
+        ii_repo   = me
+      CHANGING
+        cs_checks = rs_checks ).
 
   ENDMETHOD.
   METHOD zif_abapgit_repo~find_remote_dot_abapgit.
@@ -155730,6 +155746,20 @@ CLASS zcl_abapgit_exit IMPLEMENTATION.
     ENDIF.
 
   ENDMETHOD.
+  METHOD zif_abapgit_exit~adjust_pull_decisions.
+
+    IF gi_exit IS NOT INITIAL.
+      TRY.
+          gi_exit->adjust_pull_decisions(
+            EXPORTING
+              ii_repo   = ii_repo
+            CHANGING
+              cs_checks = cs_checks ).
+        CATCH cx_sy_ref_is_initial cx_sy_dyn_call_illegal_method ##NO_HANDLER.
+      ENDTRY.
+    ENDIF.
+
+  ENDMETHOD.
   METHOD zif_abapgit_exit~allow_sap_objects.
 
     IF gi_exit IS NOT INITIAL.
@@ -163921,8 +163951,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-11T16:38:55.416Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-11T16:38:55.416Z`.
+* abapmerge 0.16.10 - 2026-12-11T16:51:22.641Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-11T16:51:22.641Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
