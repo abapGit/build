@@ -8802,7 +8802,7 @@ CLASS zcl_abapgit_data_utils DEFINITION
     TYPES ty_names TYPE STANDARD TABLE OF abap_compname WITH DEFAULT KEY .
     CLASS-METHODS build_table_itab
       IMPORTING
-        !iv_name       TYPE tadir-obj_name
+        !iv_name       TYPE csequence
       RETURNING
         VALUE(rr_data) TYPE REF TO data
       RAISING
@@ -81517,16 +81517,24 @@ CLASS zcl_abapgit_objects_generic IMPLEMENTATION.
   METHOD delete.
 
     DATA: lv_where   TYPE string,
-          lv_primary TYPE objsl-tobj_name.
+          lv_primary TYPE objsl-tobj_name,
+          lv_table   TYPE string.
 
     FIELD-SYMBOLS <ls_table> LIKE LINE OF mt_object_table.
     lv_primary = get_primary_table( ).
 
     LOOP AT mt_object_table ASSIGNING <ls_table>.
+      TRY.
+          lv_table = cl_abap_dyn_prg=>check_table_name_str(
+            val      = <ls_table>-tobj_name
+            packages = '' ).
+        CATCH cx_abap_not_a_table cx_abap_not_in_package.
+          zcx_abapgit_exception=>raise( |Invalid database table { <ls_table>-tobj_name }| ).
+      ENDTRY.
       lv_where = get_where_clause( <ls_table>-tobj_name ).
       ASSERT NOT lv_where IS INITIAL.
 
-      DELETE FROM (<ls_table>-tobj_name) WHERE (lv_where).
+      DELETE FROM (lv_table) WHERE (lv_where).
 
       IF <ls_table>-tobj_name = lv_primary.
         ASSERT sy-dbcnt <= 1. "Just to be on the very safe side
@@ -81556,11 +81564,20 @@ CLASS zcl_abapgit_objects_generic IMPLEMENTATION.
   ENDMETHOD.
   METHOD deserialize_data.
 
-    DATA: lr_ref TYPE REF TO data.
+    DATA: lr_ref TYPE REF TO data,
+          lv_table TYPE string.
 
     FIELD-SYMBOLS: <lt_data>  TYPE STANDARD TABLE,
                    <ls_table> LIKE LINE OF mt_object_table.
     LOOP AT mt_object_table ASSIGNING <ls_table>.
+
+      TRY.
+          lv_table = cl_abap_dyn_prg=>check_table_name_str(
+            val      = <ls_table>-tobj_name
+            packages = '' ).
+        CATCH cx_abap_not_a_table cx_abap_not_in_package.
+          zcx_abapgit_exception=>raise( |Invalid database table { <ls_table>-tobj_name }| ).
+      ENDTRY.
 
       CREATE DATA lr_ref TYPE STANDARD TABLE OF (<ls_table>-tobj_name).
       ASSIGN lr_ref->* TO <lt_data>.
@@ -81577,7 +81594,7 @@ CLASS zcl_abapgit_objects_generic IMPLEMENTATION.
         CHANGING
           ct_data    = <lt_data> ).
 
-      INSERT (<ls_table>-tobj_name) FROM TABLE <lt_data>.
+      INSERT (lv_table) FROM TABLE <lt_data>.
       IF sy-subrc <> 0.
         zcx_abapgit_exception=>raise( |Error inserting data, { <ls_table>-tobj_name }| ).
       ENDIF.
@@ -81589,17 +81606,25 @@ CLASS zcl_abapgit_objects_generic IMPLEMENTATION.
 
     DATA: lv_where_clause TYPE string,
           lv_primary      TYPE objsl-tobj_name,
+          lv_table        TYPE string,
           lr_table_line   TYPE REF TO data.
 
     FIELD-SYMBOLS: <lg_table_line> TYPE any.
     lv_primary = get_primary_table( ).
+    TRY.
+        lv_table = cl_abap_dyn_prg=>check_table_name_str(
+          val      = lv_primary
+          packages = '' ).
+      CATCH cx_abap_not_a_table cx_abap_not_in_package.
+        zcx_abapgit_exception=>raise( |Invalid database table { lv_primary }| ).
+    ENDTRY.
 
     lv_where_clause = get_where_clause( lv_primary ).
 
     CREATE DATA lr_table_line TYPE (lv_primary).
     ASSIGN lr_table_line->* TO <lg_table_line>.
 
-    SELECT SINGLE * FROM (lv_primary) INTO <lg_table_line> WHERE (lv_where_clause).
+    SELECT SINGLE * FROM (lv_table) INTO <lg_table_line> WHERE (lv_where_clause).
     rv_bool = boolc( sy-dbcnt > 0 ).
 
   ENDMETHOD.
@@ -81784,18 +81809,27 @@ CLASS zcl_abapgit_objects_generic IMPLEMENTATION.
   METHOD serialize_data.
 
     DATA: lr_ref   TYPE REF TO data,
-          lv_where TYPE string.
+          lv_where TYPE string,
+          lv_table TYPE string.
 
     FIELD-SYMBOLS: <lt_data>         TYPE STANDARD TABLE,
                    <ls_object_table> LIKE LINE OF mt_object_table.
     LOOP AT mt_object_table ASSIGNING <ls_object_table>.
+
+      TRY.
+          lv_table = cl_abap_dyn_prg=>check_table_name_str(
+            val      = <ls_object_table>-tobj_name
+            packages = '' ).
+        CATCH cx_abap_not_a_table cx_abap_not_in_package.
+          zcx_abapgit_exception=>raise( |Invalid database table { <ls_object_table>-tobj_name }| ).
+      ENDTRY.
 
       CREATE DATA lr_ref TYPE STANDARD TABLE OF (<ls_object_table>-tobj_name).
       ASSIGN lr_ref->* TO <lt_data>.
 
       lv_where = get_where_clause( <ls_object_table>-tobj_name ).
 
-      SELECT * FROM (<ls_object_table>-tobj_name)
+      SELECT * FROM (lv_table)
         INTO TABLE <lt_data>
         WHERE (lv_where)
         ORDER BY PRIMARY KEY.
@@ -81814,10 +81848,18 @@ CLASS zcl_abapgit_objects_generic IMPLEMENTATION.
 
     DATA: lv_where   TYPE string,
           lv_primary TYPE objsl-tobj_name,
+          lv_table   TYPE string,
           lr_ref     TYPE REF TO data.
 
     FIELD-SYMBOLS: <lt_data> TYPE STANDARD TABLE.
     lv_primary = get_primary_table( ).
+    TRY.
+        lv_table = cl_abap_dyn_prg=>check_table_name_str(
+          val      = lv_primary
+          packages = '' ).
+      CATCH cx_abap_not_a_table cx_abap_not_in_package.
+        zcx_abapgit_exception=>raise( |Invalid database table { lv_primary }| ).
+    ENDTRY.
 
     CREATE DATA lr_ref TYPE STANDARD TABLE OF (lv_primary).
     ASSIGN lr_ref->* TO <lt_data>.
@@ -81837,7 +81879,7 @@ CLASS zcl_abapgit_objects_generic IMPLEMENTATION.
     lv_where = get_where_clause( lv_primary ).
 
 *  validate that max one local instance was affected by the import
-    SELECT COUNT(*) FROM (lv_primary) WHERE (lv_where).
+    SELECT COUNT(*) FROM (lv_table) WHERE (lv_where).
     IF sy-dbcnt > 1.
       zcx_abapgit_exception=>raise( |More than one instance exists locally in primary table { lv_primary }| ).
     ENDIF.
@@ -158830,11 +158872,12 @@ CLASS zcl_abapgit_data_utils IMPLEMENTATION.
   ENDMETHOD.
   METHOD build_table_itab.
 
-    DATA lo_type   TYPE REF TO cl_abap_typedescr.
-    DATA lo_data   TYPE REF TO cl_abap_structdescr.
-    DATA lo_table  TYPE REF TO cl_abap_tabledescr.
-    DATA lt_keys   TYPE abap_table_keydescr_tab.
-    DATA lt_names  TYPE ty_names.
+    DATA lo_type  TYPE REF TO cl_abap_typedescr.
+    DATA lo_data  TYPE REF TO cl_abap_structdescr.
+    DATA lo_table TYPE REF TO cl_abap_tabledescr.
+    DATA lt_keys  TYPE abap_table_keydescr_tab.
+    DATA lt_names TYPE ty_names.
+    DATA lv_name  TYPE tadir-obj_name.
 
     FIELD-SYMBOLS <lv_name>      LIKE LINE OF lt_names.
     FIELD-SYMBOLS <ls_key>       LIKE LINE OF lt_keys.
@@ -158857,7 +158900,8 @@ CLASS zcl_abapgit_data_utils IMPLEMENTATION.
 
         " Get primary key to ensure unique entries
         IF lo_data->is_ddic_type( ) = abap_true.
-          lt_names = list_key_fields( iv_name ).
+          lv_name = iv_name.
+          lt_names = list_key_fields( lv_name ).
 
           APPEND INITIAL LINE TO lt_keys ASSIGNING <ls_key>.
           <ls_key>-access_kind = cl_abap_tabledescr=>tablekind_hashed.
@@ -159128,18 +159172,26 @@ CLASS zcl_abapgit_data_serializer IMPLEMENTATION.
     DATA lv_records TYPE i.
     DATA lv_where LIKE LINE OF it_where.
     DATA lx_sql TYPE REF TO cx_sy_sql_error.
+    DATA lv_table TYPE string.
 
     FIELD-SYMBOLS <lg_tab> TYPE ANY TABLE.
 
-    rr_data = zcl_abapgit_data_utils=>build_table_itab( iv_name ).
+    TRY.
+        lv_table = cl_abap_dyn_prg=>check_table_name_str(
+          val      = iv_name
+          packages = '' ).
+      CATCH cx_abap_not_a_table cx_abap_not_in_package.
+        zcx_abapgit_exception=>raise( |Invalid database table { iv_name }| ).
+    ENDTRY.
+    rr_data = zcl_abapgit_data_utils=>build_table_itab( lv_table ).
     ASSIGN rr_data->* TO <lg_tab>.
 
     TRY.
         LOOP AT it_where INTO lv_where.
-          SELECT * FROM (iv_name) APPENDING TABLE <lg_tab> WHERE (lv_where) ORDER BY PRIMARY KEY.
+          SELECT * FROM (lv_table) APPENDING TABLE <lg_tab> WHERE (lv_where) ORDER BY PRIMARY KEY.
         ENDLOOP.
         IF lines( it_where ) = 0.
-          SELECT * FROM (iv_name) INTO TABLE <lg_tab> ORDER BY PRIMARY KEY.
+          SELECT * FROM (lv_table) INTO TABLE <lg_tab> ORDER BY PRIMARY KEY.
         ENDIF.
       CATCH cx_sy_sql_error INTO lx_sql.
         zcx_abapgit_exception=>raise(
@@ -159371,21 +159423,31 @@ CLASS zcl_abapgit_data_deserializer IMPLEMENTATION.
   METHOD read_database_table.
 
     DATA lv_where LIKE LINE OF it_where.
+    DATA lv_table TYPE string.
 
     FIELD-SYMBOLS <lg_tab> TYPE ANY TABLE.
 
-    rr_data = zcl_abapgit_data_utils=>build_table_itab( iv_name ).
+    TRY.
+        lv_table = cl_abap_dyn_prg=>check_table_name_str(
+          val      = iv_name
+          packages = '' ).
+      CATCH cx_abap_not_a_table cx_abap_not_in_package.
+        zcx_abapgit_exception=>raise( |Invalid database table { iv_name }| ).
+    ENDTRY.
+    rr_data = zcl_abapgit_data_utils=>build_table_itab( lv_table ).
     ASSIGN rr_data->* TO <lg_tab>.
 
     LOOP AT it_where INTO lv_where.
-      SELECT * FROM (iv_name) APPENDING TABLE <lg_tab> WHERE (lv_where) ORDER BY PRIMARY KEY.
+      SELECT * FROM (lv_table) APPENDING TABLE <lg_tab> WHERE (lv_where) ORDER BY PRIMARY KEY.
     ENDLOOP.
     IF lines( it_where ) = 0.
-      SELECT * FROM (iv_name) INTO TABLE <lg_tab> ORDER BY PRIMARY KEY.
+      SELECT * FROM (lv_table) INTO TABLE <lg_tab> ORDER BY PRIMARY KEY.
     ENDIF.
 
   ENDMETHOD.
   METHOD write_database_table.
+
+    DATA lv_table TYPE string.
 
     FIELD-SYMBOLS <lg_del> TYPE ANY TABLE.
     FIELD-SYMBOLS <lg_ins> TYPE ANY TABLE.
@@ -159395,26 +159457,34 @@ CLASS zcl_abapgit_data_deserializer IMPLEMENTATION.
       zcx_abapgit_exception=>raise( |Table { iv_name } not found for data deserialization| ).
     ENDIF.
 
+    TRY.
+        lv_table = cl_abap_dyn_prg=>check_table_name_str(
+          val      = iv_name
+          packages = '' ).
+      CATCH cx_abap_not_a_table cx_abap_not_in_package.
+        zcx_abapgit_exception=>raise( |Invalid database table { iv_name }| ).
+    ENDTRY.
+
     ASSIGN ir_del->* TO <lg_del>.
     ASSIGN ir_ins->* TO <lg_ins>.
     ASSIGN ir_upd->* TO <lg_upd>.
 
     IF lines( <lg_del> ) > 0.
-      DELETE (iv_name) FROM TABLE <lg_del>.
+      DELETE (lv_table) FROM TABLE <lg_del>.
       IF sy-subrc <> 0.
         zcx_abapgit_exception=>raise( |Error deleting { lines( <lg_del> ) } records from table { iv_name }| ).
       ENDIF.
     ENDIF.
 
     IF lines( <lg_ins> ) > 0.
-      INSERT (iv_name) FROM TABLE <lg_ins>.
+      INSERT (lv_table) FROM TABLE <lg_ins>.
       IF sy-subrc <> 0.
         zcx_abapgit_exception=>raise( |Error inserting { lines( <lg_ins> ) } records into table { iv_name }| ).
       ENDIF.
     ENDIF.
 
     IF lines( <lg_upd> ) > 0.
-      UPDATE (iv_name) FROM TABLE <lg_upd>.
+      UPDATE (lv_table) FROM TABLE <lg_upd>.
       IF sy-subrc <> 0.
         zcx_abapgit_exception=>raise( |Error updating { lines( <lg_upd> ) } records into table { iv_name }| ).
       ENDIF.
@@ -163843,8 +163913,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-10T13:01:29.026Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-10T13:01:29.026Z`.
+* abapmerge 0.16.10 - 2026-12-11T11:31:35.798Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-11T11:31:35.798Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
