@@ -37644,7 +37644,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '/* exported setKeyBindings' ).
     lo_buf->add( '   -- zcl_abapgit_gui_hotkey_ctl->render_scripts */' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/* exported describeBrowserStorage' ).
+    lo_buf->add( '/* exported debugOutput, describeBrowserStorage' ).
     lo_buf->add( '   -- zcl_abapgit_gui_page_debuginfo->render_scripts */' ).
     lo_buf->add( '' ).
     lo_buf->add( '/* exported perfOut, perfLog, perfClear' ).
@@ -38113,7 +38113,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  if (errorBanner) {' ).
     lo_buf->add( '    errorBanner.style.display = "none";' ).
     lo_buf->add( '  }' ).
-    lo_buf->add( '  debugOutput("js: OK"); // Final final confirmation :)' ).
+    lo_buf->add( '  // No "js: OK" note on success: the js-error-banner already speaks up if setup fails' ).
     lo_buf->add( '  // Last: an optional feature must not keep the page from confirming its setup' ).
     lo_buf->add( '  initializeWebGuiBusyLock();' ).
     lo_buf->add( '}' ).
@@ -164748,8 +164748,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-11T17:38:54.595Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-11T17:38:54.595Z`.
+* abapmerge 0.16.10 - 2026-12-11T17:47:03.430Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-11T17:47:03.430Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
