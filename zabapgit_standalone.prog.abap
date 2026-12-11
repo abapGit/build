@@ -31959,6 +31959,11 @@ CLASS zcl_abapgit_utils DEFINITION
         VALUE(rv_table) TYPE string
       RAISING
         zcx_abapgit_exception.
+    CLASS-METHODS check_table_display_auth
+      IMPORTING
+        iv_table TYPE csequence
+      RAISING
+        zcx_abapgit_exception.
   PROTECTED SECTION.
   PRIVATE SECTION.
 ENDCLASS.
@@ -32805,6 +32810,29 @@ CLASS zcl_abapgit_utils IMPLEMENTATION.
        iv_data CS cl_abap_char_utilities=>newline AND
        iv_data NS cl_abap_char_utilities=>cr_lf.
       zcx_abapgit_exception=>raise( 'Incorrect source format: Requires CRLF instead of LF' ).
+    ENDIF.
+
+  ENDMETHOD.
+  METHOD check_table_display_auth.
+
+    " Table maintenance authorization (S_TABU_DIS or S_TABU_NAM) to display the table
+    DATA lv_table TYPE tabname.
+
+    lv_table = iv_table.
+
+    CALL FUNCTION 'VIEW_AUTHORITY_CHECK'
+      EXPORTING
+        view_action                    = 'S'
+        view_name                      = lv_table
+        no_warning_for_clientindep     = abap_true
+      EXCEPTIONS
+        invalid_action                 = 1
+        no_authority                   = 2
+        no_clientindependent_authority = 3
+        table_not_found                = 4
+        OTHERS                         = 5.
+    IF sy-subrc <> 0.
+      zcx_abapgit_exception=>raise( |No authorization to display table { iv_table }| ).
     ENDIF.
 
   ENDMETHOD.
@@ -52404,6 +52432,15 @@ CLASS zcl_abapgit_gui_page_data IMPLEMENTATION.
       lx_error TYPE REF TO cx_root.
 
     lv_table = zcl_abapgit_utils=>check_table_name( iv_table_name ).
+
+    TRY.
+        zcl_abapgit_utils=>check_table_display_auth( lv_table ).
+      CATCH zcx_abapgit_exception INTO lx_error.
+        co_validation_log->set(
+          iv_key = c_id-table
+          iv_val = lx_error->get_text( ) ).
+        RETURN.
+    ENDTRY.
 
     TRY.
         IF it_where IS INITIAL.
@@ -159986,6 +160023,7 @@ CLASS zcl_abapgit_data_serializer IMPLEMENTATION.
     FIELD-SYMBOLS <lg_tab> TYPE ANY TABLE.
 
     lv_table = zcl_abapgit_utils=>check_table_name( iv_name ).
+    zcl_abapgit_utils=>check_table_display_auth( lv_table ).
     rr_data = zcl_abapgit_data_utils=>build_table_itab( lv_table ).
     ASSIGN rr_data->* TO <lg_tab>.
 
@@ -164710,8 +164748,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-11T17:22:17.357Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-11T17:22:17.357Z`.
+* abapmerge 0.16.10 - 2026-12-11T17:38:54.595Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-11T17:38:54.595Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
