@@ -87883,15 +87883,11 @@ CLASS zcl_abapgit_object_view IMPLEMENTATION.
   METHOD serialize_texts.
 
     DATA:
-      lv_index           TYPE i,
-      ls_dd25v           TYPE dd25v,
       lt_dd25_texts      TYPE ty_dd25_texts,
       lt_i18n_langs      TYPE TABLE OF langu,
       lt_language_filter TYPE zif_abapgit_environment=>ty_system_language_filter.
 
-    FIELD-SYMBOLS:
-      <lv_lang>      LIKE LINE OF lt_i18n_langs,
-      <ls_dd25_text> LIKE LINE OF lt_dd25_texts.
+    FIELD-SYMBOLS <ls_dd25_text> LIKE LINE OF lt_dd25_texts.
 
     IF mo_i18n_params->ms_params-main_language_only = abap_true.
       RETURN.
@@ -87900,40 +87896,19 @@ CLASS zcl_abapgit_object_view IMPLEMENTATION.
     " Collect additional languages, skip main lang - it was serialized already
     lt_language_filter = mo_i18n_params->build_language_filter( ).
 
-    SELECT DISTINCT ddlanguage AS langu INTO TABLE lt_i18n_langs
-      FROM dd25v
+    SELECT ddlanguage ddtext
+      FROM dd25t
+      INTO TABLE lt_dd25_texts
       WHERE viewname = ms_item-obj_name
       AND ddlanguage IN lt_language_filter
       AND ddlanguage <> mv_language
-      ORDER BY langu.                                     "#EC CI_SUBRC
+      AND as4local = 'A'
+      AND as4vers = '0000'
+      ORDER BY PRIMARY KEY.                               "#EC CI_SUBRC
 
-    LOOP AT lt_i18n_langs ASSIGNING <lv_lang>.
-      lv_index = sy-tabix.
-      CLEAR: ls_dd25v.
-
-      TRY.
-          read_view(
-            EXPORTING
-              iv_language = <lv_lang>
-            IMPORTING
-              es_dd25v    = ls_dd25v ).
-
-        CATCH zcx_abapgit_exception.
-          CONTINUE.
-      ENDTRY.
-
-      IF ls_dd25v-ddlanguage IS INITIAL.
-        DELETE lt_i18n_langs INDEX lv_index. " Don't save this lang
-        CONTINUE.
-      ENDIF.
-
-      APPEND INITIAL LINE TO lt_dd25_texts ASSIGNING <ls_dd25_text>.
-      MOVE-CORRESPONDING ls_dd25v TO <ls_dd25_text>.
-
+    LOOP AT lt_dd25_texts ASSIGNING <ls_dd25_text>.
+      APPEND <ls_dd25_text>-ddlanguage TO lt_i18n_langs.
     ENDLOOP.
-
-    SORT lt_i18n_langs ASCENDING.
-    SORT lt_dd25_texts BY ddlanguage ASCENDING.
 
     ii_xml->add( iv_name = 'I18N_LANGS'
                  ig_data = lt_i18n_langs ).
@@ -118143,14 +118118,11 @@ CLASS zcl_abapgit_object_dtel IMPLEMENTATION.
   METHOD serialize_texts.
 
     DATA: lv_name            TYPE ddobjname,
-          lv_index           TYPE i,
-          ls_dd04v           TYPE dd04v,
           lt_dd04_texts      TYPE ty_dd04_texts,
           lt_i18n_langs      TYPE TABLE OF langu,
           lt_language_filter TYPE zif_abapgit_environment=>ty_system_language_filter.
 
-    FIELD-SYMBOLS: <lv_lang>      LIKE LINE OF lt_i18n_langs,
-                   <ls_dd04_text> LIKE LINE OF lt_dd04_texts.
+    FIELD-SYMBOLS <ls_dd04_text> LIKE LINE OF lt_dd04_texts.
 
     IF mo_i18n_params->ms_params-main_language_only = abap_true.
       RETURN.
@@ -118161,36 +118133,19 @@ CLASS zcl_abapgit_object_dtel IMPLEMENTATION.
     " Collect additional languages, skip main lang - it was serialized already
     lt_language_filter = mo_i18n_params->build_language_filter( ).
 
-    SELECT DISTINCT ddlanguage AS langu INTO TABLE lt_i18n_langs
-      FROM dd04v
+    SELECT ddlanguage ddtext reptext scrtext_s scrtext_m scrtext_l
+      FROM dd04t
+      INTO TABLE lt_dd04_texts
       WHERE rollname = lv_name
       AND ddlanguage IN lt_language_filter
       AND ddlanguage <> mv_language
-      ORDER BY langu.                                     "#EC CI_SUBRC
+      AND as4local = 'A'
+      AND as4vers = '0000'
+      ORDER BY PRIMARY KEY.                               "#EC CI_SUBRC
 
-    LOOP AT lt_i18n_langs ASSIGNING <lv_lang>.
-      lv_index = sy-tabix.
-      CALL FUNCTION 'DDIF_DTEL_GET'
-        EXPORTING
-          name          = lv_name
-          langu         = <lv_lang>
-        IMPORTING
-          dd04v_wa      = ls_dd04v
-        EXCEPTIONS
-          illegal_input = 1
-          OTHERS        = 2.
-      IF sy-subrc <> 0 OR ls_dd04v-ddlanguage IS INITIAL.
-        DELETE lt_i18n_langs INDEX lv_index. " Don't save this lang
-        CONTINUE.
-      ENDIF.
-
-      APPEND INITIAL LINE TO lt_dd04_texts ASSIGNING <ls_dd04_text>.
-      MOVE-CORRESPONDING ls_dd04v TO <ls_dd04_text>.
-
+    LOOP AT lt_dd04_texts ASSIGNING <ls_dd04_text>.
+      APPEND <ls_dd04_text>-ddlanguage TO lt_i18n_langs.
     ENDLOOP.
-
-    SORT lt_i18n_langs ASCENDING.
-    SORT lt_dd04_texts BY ddlanguage ASCENDING.
 
     ii_xml->add( iv_name = 'I18N_LANGS'
                  ig_data = lt_i18n_langs ).
@@ -120020,18 +119975,27 @@ CLASS zcl_abapgit_object_doma IMPLEMENTATION.
   ENDMETHOD.
   METHOD serialize_texts.
 
+    TYPES:
+      BEGIN OF ty_dd07t,
+        valpos     TYPE dd07t-valpos,
+        ddlanguage TYPE dd07t-ddlanguage,
+        ddtext     TYPE dd07t-ddtext,
+        domval_ld  TYPE dd07t-domval_ld,
+        domval_hd  TYPE dd07t-domval_hd,
+      END OF ty_dd07t.
+
     DATA: lv_name            TYPE ddobjname,
-          lv_index           TYPE i,
-          ls_dd01v           TYPE dd01v,
-          lt_dd07v           TYPE TABLE OF dd07v,
+          lt_dd01t           TYPE ty_dd01_texts,
+          lt_dd07t           TYPE STANDARD TABLE OF ty_dd07t WITH DEFAULT KEY,
           lt_i18n_langs      TYPE TABLE OF langu,
           lt_dd01_texts      TYPE ty_dd01_texts,
           lt_dd07_texts      TYPE ty_dd07_texts,
           lt_language_filter TYPE zif_abapgit_environment=>ty_system_language_filter.
 
     FIELD-SYMBOLS: <lv_lang>      LIKE LINE OF lt_i18n_langs,
-                   <ls_dd07v>     LIKE LINE OF lt_dd07v,
-                   <ls_dd07v_tmp> LIKE LINE OF lt_dd07v,
+                   <ls_dd01t>     LIKE LINE OF lt_dd01t,
+                   <ls_dd07t>     LIKE LINE OF lt_dd07t,
+                   <ls_dd07v>     LIKE LINE OF it_dd07v,
                    <ls_dd01_text> LIKE LINE OF lt_dd01_texts,
                    <ls_dd07_text> LIKE LINE OF lt_dd07_texts.
 
@@ -120044,68 +120008,70 @@ CLASS zcl_abapgit_object_doma IMPLEMENTATION.
     " Collect additional languages, skip main lang - it was serialized already
     lt_language_filter = mo_i18n_params->build_language_filter( ).
 
-    SELECT DISTINCT ddlanguage AS langu INTO TABLE lt_i18n_langs
-      FROM dd01v
+    SELECT ddlanguage ddtext
+      FROM dd01t
+      INTO TABLE lt_dd01t
       WHERE domname = lv_name
       AND ddlanguage IN lt_language_filter
       AND ddlanguage <> mv_language
-      ORDER BY langu.                                     "#EC CI_SUBRC
+      AND as4local = 'A'
+      AND as4vers = '0000'
+      ORDER BY PRIMARY KEY.                               "#EC CI_SUBRC
 
-    SELECT DISTINCT ddlanguage AS langu APPENDING TABLE lt_i18n_langs
-      FROM dd07v
-      WHERE domname = lv_name
-      AND ddlanguage IN lt_language_filter
-      AND ddlanguage <> mv_language
-      ORDER BY langu.                                     "#EC CI_SUBRC
+    LOOP AT lt_dd01t ASSIGNING <ls_dd01t>.
+      APPEND <ls_dd01t>-ddlanguage TO lt_i18n_langs.
+    ENDLOOP.
 
-    SORT lt_i18n_langs.
+    IF it_dd07v IS NOT INITIAL.
+      SELECT valpos ddlanguage ddtext domval_ld domval_hd
+        FROM dd07t
+        INTO TABLE lt_dd07t
+        WHERE domname = lv_name
+        AND ddlanguage IN lt_language_filter
+        AND ddlanguage <> mv_language
+        AND as4local = 'A'
+        AND as4vers = '0000'
+        ORDER BY PRIMARY KEY.             "#EC CI_SUBRC "#EC CI_GENBUFF
+
+      LOOP AT lt_dd07t ASSIGNING <ls_dd07t>.
+        READ TABLE it_dd07v WITH KEY valpos = <ls_dd07t>-valpos TRANSPORTING NO FIELDS.
+        IF sy-subrc = 0.
+          APPEND <ls_dd07t>-ddlanguage TO lt_i18n_langs.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+
+    SORT lt_i18n_langs ASCENDING.
     DELETE ADJACENT DUPLICATES FROM lt_i18n_langs.
+    SORT lt_dd01t BY ddlanguage ASCENDING.
+    SORT lt_dd07t BY ddlanguage ASCENDING valpos ASCENDING.
 
     LOOP AT lt_i18n_langs ASSIGNING <lv_lang>.
-      lv_index = sy-tabix.
-
-      CALL FUNCTION 'DDIF_DOMA_GET'
-        EXPORTING
-          name          = lv_name
-          langu         = <lv_lang>
-        IMPORTING
-          dd01v_wa      = ls_dd01v
-        TABLES
-          dd07v_tab     = lt_dd07v
-        EXCEPTIONS
-          illegal_input = 1
-          OTHERS        = 2.
-      IF sy-subrc <> 0.
-        DELETE lt_i18n_langs INDEX lv_index. " Don't save this lang
-        CONTINUE.
-      ENDIF.
-
-      IF ls_dd01v-ddlanguage IS INITIAL.
-        ls_dd01v-ddlanguage = <lv_lang>.
-      ENDIF.
-
       APPEND INITIAL LINE TO lt_dd01_texts ASSIGNING <ls_dd01_text>.
-      MOVE-CORRESPONDING ls_dd01v TO <ls_dd01_text>.
+      READ TABLE lt_dd01t ASSIGNING <ls_dd01t> WITH KEY ddlanguage = <lv_lang> BINARY SEARCH.
+      IF sy-subrc = 0.
+        <ls_dd01_text> = <ls_dd01t>.
+      ELSE.
+        <ls_dd01_text>-ddlanguage = <lv_lang>.
+      ENDIF.
 
       " Process main language entries and find corresponding translation
       LOOP AT it_dd07v ASSIGNING <ls_dd07v> WHERE NOT ddlanguage IS INITIAL.
         APPEND INITIAL LINE TO lt_dd07_texts ASSIGNING <ls_dd07_text>.
-        READ TABLE lt_dd07v ASSIGNING <ls_dd07v_tmp>
-          WITH KEY ddlanguage = <lv_lang> domvalue_l = <ls_dd07v>-domvalue_l domvalue_h = <ls_dd07v>-domvalue_h.
+        MOVE-CORRESPONDING <ls_dd07v> TO <ls_dd07_text>.
+        <ls_dd07_text>-ddlanguage = <lv_lang>.
+        READ TABLE lt_dd07t ASSIGNING <ls_dd07t>
+          WITH KEY ddlanguage = <lv_lang> valpos = <ls_dd07v>-valpos BINARY SEARCH.
         IF sy-subrc = 0.
-          MOVE-CORRESPONDING <ls_dd07v_tmp> TO <ls_dd07_text>.
+          <ls_dd07_text>-ddtext    = <ls_dd07t>-ddtext.
+          <ls_dd07_text>-domval_ld = <ls_dd07t>-domval_ld.
+          <ls_dd07_text>-domval_hd = <ls_dd07t>-domval_hd.
         ELSE.
-          " no translation -> keep entry but clear texts
-          MOVE-CORRESPONDING <ls_dd07v> TO <ls_dd07_text>.
-          <ls_dd07_text>-ddlanguage = <lv_lang>.
           CLEAR: <ls_dd07_text>-ddtext, <ls_dd07_text>-domval_ld, <ls_dd07_text>-domval_hd.
         ENDIF.
       ENDLOOP.
-
     ENDLOOP.
 
-    SORT lt_i18n_langs ASCENDING.
-    SORT lt_dd01_texts BY ddlanguage ASCENDING.
     SORT lt_dd07_texts BY valpos ASCENDING ddlanguage ASCENDING.
 
     ii_xml->add( iv_name = 'I18N_LANGS'
@@ -133232,12 +133198,9 @@ CLASS zcl_abapgit_object_tabl IMPLEMENTATION.
   METHOD serialize_texts.
 
     DATA: lv_name            TYPE ddobjname,
-          lv_index           TYPE i,
-          ls_dd02v           TYPE dd02v,
           lt_language_filter TYPE zif_abapgit_environment=>ty_system_language_filter.
 
-    FIELD-SYMBOLS: <lv_lang>      LIKE LINE OF cs_internal-i18n_langs,
-                   <ls_dd02_text> LIKE LINE OF cs_internal-dd02_texts.
+    FIELD-SYMBOLS <ls_dd02_text> LIKE LINE OF cs_internal-dd02_texts.
 
     IF mo_i18n_params->ms_params-main_language_only = abap_true.
       RETURN.
@@ -133248,35 +133211,19 @@ CLASS zcl_abapgit_object_tabl IMPLEMENTATION.
     " Collect additional languages, skip main lang - it was serialized already
     lt_language_filter = mo_i18n_params->build_language_filter( ).
 
-    SELECT DISTINCT ddlanguage AS langu INTO TABLE cs_internal-i18n_langs
-      FROM dd02v
+    SELECT ddlanguage ddtext
+      FROM dd02t
+      INTO TABLE cs_internal-dd02_texts
       WHERE tabname = lv_name
       AND ddlanguage IN lt_language_filter
       AND ddlanguage <> mv_language
-      ORDER BY langu.                                     "#EC CI_SUBRC
+      AND as4local = 'A'
+      AND as4vers = '0000'
+      ORDER BY PRIMARY KEY.                               "#EC CI_SUBRC
 
-    LOOP AT cs_internal-i18n_langs ASSIGNING <lv_lang>.
-      lv_index = sy-tabix.
-      CALL FUNCTION 'DDIF_TABL_GET'
-        EXPORTING
-          name          = lv_name
-          langu         = <lv_lang>
-        IMPORTING
-          dd02v_wa      = ls_dd02v
-        EXCEPTIONS
-          illegal_input = 1
-          OTHERS        = 2.
-      IF sy-subrc <> 0 OR ls_dd02v-ddlanguage IS INITIAL.
-        DELETE cs_internal-i18n_langs INDEX lv_index. " Don't save this lang
-        CONTINUE.
-      ENDIF.
-
-      APPEND INITIAL LINE TO cs_internal-dd02_texts ASSIGNING <ls_dd02_text>.
-      MOVE-CORRESPONDING ls_dd02v TO <ls_dd02_text>.
+    LOOP AT cs_internal-dd02_texts ASSIGNING <ls_dd02_text>.
+      APPEND <ls_dd02_text>-ddlanguage TO cs_internal-i18n_langs.
     ENDLOOP.
-
-    SORT cs_internal-i18n_langs ASCENDING.
-    SORT cs_internal-dd02_texts BY ddlanguage ASCENDING.
 
   ENDMETHOD.
   METHOD update_extras.
@@ -164854,8 +164801,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-12T00:29:20.424Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-12T00:29:20.424Z`.
+* abapmerge 0.16.10 - 2026-12-12T23:31:58.258Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-12T23:31:58.258Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
