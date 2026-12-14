@@ -626,7 +626,7 @@ public section.
 
   constants:
     begin of ZCX_AJSON_ERROR,
-      msgid type symsgid value '00',
+      msgid type symsgid value '00' ##MG_MISSING,
       msgno type symsgno value '001',
       attr1 type scx_attrname value 'A1',
       attr2 type scx_attrname value 'A2',
@@ -149475,7 +149475,7 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
 
     IF rs_top_node-children > 0. " only for objects and arrays
       lv_parent_path = iv_path && iv_name && '/*'.
-      DELETE mt_json_tree WHERE path CP lv_parent_path.
+      DELETE mt_json_tree WHERE path CP lv_parent_path. "#EC CI_SORTSEQ
     ENDIF.
 
     " decrement parent children
@@ -149624,9 +149624,9 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
 
     CREATE OBJECT lo_new_instance
       EXPORTING
-        iv_to_abap_corresponding_only = zif_abapgit_ajson~opts( )-to_abap_corresponding_only
-        iv_format_datetime            = zif_abapgit_ajson~opts( )-format_datetime
-        iv_keep_item_order            = zif_abapgit_ajson~opts( )-keep_item_order.
+        iv_to_abap_corresponding_only = me->zif_abapgit_ajson~opts( )-to_abap_corresponding_only
+        iv_format_datetime            = me->zif_abapgit_ajson~opts( )-format_datetime
+        iv_keep_item_order            = me->zif_abapgit_ajson~opts( )-keep_item_order.
 
     lo_new_instance->mt_json_tree = me->mt_json_tree.
     ri_json = lo_new_instance.
@@ -149660,9 +149660,9 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
 
     CREATE OBJECT lo_new_instance
       EXPORTING
-        iv_to_abap_corresponding_only = zif_abapgit_ajson~opts( )-to_abap_corresponding_only
-        iv_format_datetime            = zif_abapgit_ajson~opts( )-format_datetime
-        iv_keep_item_order            = zif_abapgit_ajson~opts( )-keep_item_order.
+        iv_to_abap_corresponding_only = me->zif_abapgit_ajson~opts( )-to_abap_corresponding_only
+        iv_format_datetime            = me->zif_abapgit_ajson~opts( )-format_datetime
+        iv_keep_item_order            = me->zif_abapgit_ajson~opts( )-keep_item_order.
 
     CREATE OBJECT lo_mutator_queue.
     lo_mutator_queue->add( kHGwlMWhQrsNKkKXALnplwblMIpVBS=>new( ii_filter ) ).
@@ -149815,9 +149815,9 @@ CLASS zcl_abapgit_ajson IMPLEMENTATION.
 
     CREATE OBJECT lo_new_instance
       EXPORTING
-        iv_to_abap_corresponding_only = zif_abapgit_ajson~opts( )-to_abap_corresponding_only
-        iv_format_datetime            = zif_abapgit_ajson~opts( )-format_datetime
-        iv_keep_item_order            = zif_abapgit_ajson~opts( )-keep_item_order.
+        iv_to_abap_corresponding_only = me->zif_abapgit_ajson~opts( )-to_abap_corresponding_only
+        iv_format_datetime            = me->zif_abapgit_ajson~opts( )-format_datetime
+        iv_keep_item_order            = me->zif_abapgit_ajson~opts( )-keep_item_order.
 
     CREATE OBJECT lo_mutator_queue.
     lo_mutator_queue->add( kHGwlMWhQrsNKkKXALnphFTcRDbOtm=>new( ii_mapper ) ).
@@ -164812,8 +164812,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-13T19:57:45.841Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-13T19:57:45.841Z`.
+* abapmerge 0.16.10 - 2026-12-14T12:45:53.392Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-14T12:45:53.392Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
