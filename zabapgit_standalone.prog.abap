@@ -4582,7 +4582,6 @@ INTERFACE zif_abapgit_definitions .
       jump_user                     TYPE string VALUE 'jump_user',
       performance_test              TYPE string VALUE 'performance_test',
       repo_activate_objects         TYPE string VALUE 'repo_activate_objects',
-      repo_add_all_obj_to_trans_req TYPE string VALUE 'repo_add_all_obj_to_trans_req',
       repo_background               TYPE string VALUE 'repo_background',
       repo_change_package           TYPE string VALUE 'repo_change_package',
       repo_code_inspector           TYPE string VALUE 'repo_code_inspector',
@@ -8508,7 +8507,8 @@ CLASS zcl_abapgit_transport DEFINITION
 
     CLASS-METHODS add_all_objects_to_trans_req
       IMPORTING
-        iv_key TYPE zif_abapgit_persistence=>ty_value
+        iv_key          TYPE zif_abapgit_persistence=>ty_value
+        iv_lock_objects TYPE abap_bool
       RAISING
         zcx_abapgit_exception .
 
@@ -30227,6 +30227,10 @@ CLASS zcl_abapgit_gui_page_repo_view DEFINITION
         display_more      TYPE string VALUE 'display_more' ##NO_TEXT,
         go_data           TYPE string VALUE 'go_data',
         go_unit           TYPE string VALUE 'go_unit',
+        add_to_tr         TYPE string VALUE 'add_to_tr',
+        add_to_tr_lock    TYPE string VALUE 'add_to_tr_lock',
+        add_to_tr_nolock  TYPE string VALUE 'add_to_tr_nolock',
+        add_to_tr_cancel  TYPE string VALUE 'add_to_tr_cancel',
       END OF c_actions .
 
     CLASS-METHODS create
@@ -45845,9 +45849,6 @@ CLASS zcl_abapgit_gui_router IMPLEMENTATION.
       WHEN zif_abapgit_definitions=>c_action-repo_newoffline.                 " New offline repo
         rs_handled-page  = zcl_abapgit_gui_page_addofflin=>create( ).
         rs_handled-state = zcl_abapgit_gui=>c_event_state-new_page.
-      WHEN zif_abapgit_definitions=>c_action-repo_add_all_obj_to_trans_req.   " Add objects to transport
-        zcl_abapgit_transport=>add_all_objects_to_trans_req( lv_key ).
-        rs_handled-state = zcl_abapgit_gui=>c_event_state-re_render.
       WHEN zif_abapgit_definitions=>c_action-repo_refresh.                    " Repo refresh
         zcl_abapgit_services_repo=>refresh( lv_key ).
         rs_handled-state = zcl_abapgit_gui=>c_event_state-re_render.
@@ -48099,6 +48100,73 @@ CLASS zcl_abapgit_gui_page_run_bckg IMPLEMENTATION.
   ENDMETHOD.
 ENDCLASS.
 
+CLASS kHGwluCgWxuQiLoYPdlSgWiyFgrAiM DEFINITION DEFERRED.
+* renamed: zcl_abapgit_gui_page_repo_view :: lcl_popup_to_confirm
+CLASS kHGwluCgWxuQiLoYPdlSgWiyFgrAiM DEFINITION.
+
+  PUBLIC SECTION.
+
+    CLASS-METHODS create
+      IMPORTING
+        !iv_titlebar              TYPE clike
+        !iv_text_question         TYPE clike
+        !iv_text_button_1         TYPE clike DEFAULT 'Yes'
+        !iv_action_button_1       TYPE clike
+        !iv_text_button_2         TYPE clike DEFAULT 'No'
+        !iv_action_button_2       TYPE clike
+        !iv_default_button        TYPE clike DEFAULT '1'
+        !iv_display_cancel_button TYPE abap_bool DEFAULT abap_false
+        !iv_action_cancel         TYPE clike DEFAULT zcl_abapgit_popup_to_confirm=>c_action-cancel
+        !iv_popup_type            TYPE clike DEFAULT 'ICON_MESSAGE_QUESTION'
+      RAISING
+        zcx_abapgit_exception.
+
+    CLASS-METHODS render
+      RETURNING
+        VALUE(ri_html) TYPE REF TO object
+      RAISING
+        zcx_abapgit_exception.
+
+    CLASS-METHODS close.
+
+  PRIVATE SECTION.
+
+    CLASS-DATA go_popup TYPE REF TO zcl_abapgit_popup_to_confirm.
+
+ENDCLASS.
+
+CLASS kHGwluCgWxuQiLoYPdlSgWiyFgrAiM IMPLEMENTATION.
+
+  METHOD create.
+    go_popup = zcl_abapgit_popup_to_confirm=>create(
+      iv_titlebar              = iv_titlebar
+      iv_text_question         = iv_text_question
+      iv_text_button_1         = iv_text_button_1
+      iv_action_button_1       = iv_action_button_1
+      iv_text_button_2         = iv_text_button_2
+      iv_action_button_2       = iv_action_button_2
+      iv_default_button        = iv_default_button
+      iv_display_cancel_button = iv_display_cancel_button
+      iv_action_cancel         = iv_action_cancel
+      iv_popup_type            = iv_popup_type ).
+  ENDMETHOD.
+
+  METHOD render.
+    IF go_popup IS INITIAL OR go_popup->was_closed( ) = abap_true.
+      ri_html = zcl_abapgit_html=>create( ).
+    ELSE.
+      ri_html = zcl_abapgit_gui_in_page_modal=>create( go_popup ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD close.
+    IF go_popup IS BOUND.
+      go_popup->close( ).
+    ENDIF.
+  ENDMETHOD.
+
+ENDCLASS.
+
 CLASS zcl_abapgit_gui_page_repo_view IMPLEMENTATION.
   METHOD apply_order_by.
 
@@ -48197,7 +48265,7 @@ CLASS zcl_abapgit_gui_page_repo_view IMPLEMENTATION.
     IF mv_are_changes_recorded_in_tr = abap_true.
       ro_advanced_dropdown->add(
         iv_txt = 'Add All Objects to Transport'
-        iv_act = |{ zif_abapgit_definitions=>c_action-repo_add_all_obj_to_trans_req }?key={ mv_key }| ).
+        iv_act = c_actions-add_to_tr ).
     ENDIF.
     IF mi_repo->is_offline( ) = abap_true.
       ro_advanced_dropdown->add( iv_txt = 'Export by Transport'
@@ -49004,6 +49072,29 @@ CLASS zcl_abapgit_gui_page_repo_view IMPLEMENTATION.
         rs_handled-page  = zcl_abapgit_gui_page_runit=>create( mi_repo ).
         rs_handled-state = zcl_abapgit_gui=>c_event_state-new_page.
 
+      WHEN c_actions-add_to_tr.
+        kHGwluCgWxuQiLoYPdlSgWiyFgrAiM=>create(
+          iv_titlebar              = 'Add All Objects to Transport'
+          iv_text_question         = 'Shall all objects be locked in the transport request?'
+          iv_text_button_1         = 'Add & Lock'
+          iv_action_button_1       = c_actions-add_to_tr_lock
+          iv_text_button_2         = 'Add & Don''t Lock'
+          iv_action_button_2       = c_actions-add_to_tr_nolock
+          iv_display_cancel_button = abap_true
+          iv_action_cancel         = c_actions-add_to_tr_cancel ).
+        rs_handled-state = zcl_abapgit_gui=>c_event_state-re_render.
+
+      WHEN c_actions-add_to_tr_lock OR c_actions-add_to_tr_nolock.
+        kHGwluCgWxuQiLoYPdlSgWiyFgrAiM=>close( ).
+        zcl_abapgit_transport=>add_all_objects_to_trans_req(
+          iv_key          = mv_key
+          iv_lock_objects = boolc( ii_event->mv_action = c_actions-add_to_tr_lock ) ).
+        rs_handled-state = zcl_abapgit_gui=>c_event_state-re_render.
+
+      WHEN c_actions-add_to_tr_cancel.
+        kHGwluCgWxuQiLoYPdlSgWiyFgrAiM=>close( ).
+        rs_handled-state = zcl_abapgit_gui=>c_event_state-re_render.
+
       WHEN c_actions-toggle_hide_files. " Toggle file display
         mv_hide_files    = zcl_abapgit_persist_factory=>get_user( )->toggle_hide_files( ).
         rs_handled-state = zcl_abapgit_gui=>c_event_state-re_render.
@@ -49341,6 +49432,8 @@ CLASS zcl_abapgit_gui_page_repo_view IMPLEMENTATION.
       " Block the repository page while the ref selection modal is open
       ri_html->add( zcl_abapgit_gui_in_page_modal=>create( mo_ref_selection ) ).
     ENDIF.
+
+    ri_html->add( kHGwluCgWxuQiLoYPdlSgWiyFgrAiM=>render( ) ).
 
   ENDMETHOD.
 ENDCLASS.
@@ -161153,23 +161246,10 @@ CLASS zcl_abapgit_transport IMPLEMENTATION.
       ls_request      TYPE trwbo_request_header,
       lt_e071         TYPE tr_objects,
       lv_text         TYPE string,
-      lv_answer       TYPE c LENGTH 1,
       lv_lock_objects TYPE trparflag,
       lt_log          TYPE sprot_u_tab.
 
-    lv_answer = zcl_abapgit_ui_factory=>get_popups( )->popup_to_confirm(
-                    iv_titlebar              = `Lock objects?`
-                    iv_text_question         = `Shall all objects be locked in the transport request?`
-                    iv_display_cancel_button = abap_true ).
-
-    CASE lv_answer.
-      WHEN '1'.
-        lv_lock_objects = abap_true.
-      WHEN '2'.
-        lv_lock_objects = abap_false.
-      WHEN OTHERS.
-        RETURN.
-    ENDCASE.
+    lv_lock_objects = iv_lock_objects.
 
     lt_e071 = collect_all_objects( iv_key ).
 
@@ -164873,8 +164953,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-15T14:14:20.312Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-15T14:14:20.312Z`.
+* abapmerge 0.16.10 - 2026-12-15T18:57:22.132Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-15T18:57:22.132Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
