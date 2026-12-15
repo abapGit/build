@@ -46393,11 +46393,18 @@ CLASS zcl_abapgit_popup_pull_request IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_gui_render_item~render.
 
+    DATA lv_pull TYPE string.
+
     FIELD-SYMBOLS <ls_pr> TYPE zif_abapgit_pr_enum_provider=>ty_pull_request.
 
     ASSIGN iv_item TO <ls_pr>.
 
-    ri_html = zcl_abapgit_html=>create( |<b>{ <ls_pr>-number }</b> - { <ls_pr>-title } @{ <ls_pr>-user }| ).
+    lv_pull = <ls_pr>-number.
+    IF <ls_pr>-draft IS INITIAL.
+      lv_pull = |<b>{ lv_pull }</b>|.
+    ENDIF.
+
+    ri_html = zcl_abapgit_html=>create( |{ lv_pull } - { <ls_pr>-title } @{ <ls_pr>-user }| ).
 
   ENDMETHOD.
   METHOD zif_abapgit_html_popup~create_picklist.
@@ -164866,8 +164873,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-14T14:52:39.276Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-14T14:52:39.276Z`.
+* abapmerge 0.16.10 - 2026-12-15T14:14:20.312Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-15T14:14:20.312Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
