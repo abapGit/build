@@ -46013,6 +46013,7 @@ CLASS zcl_abapgit_gui_router IMPLEMENTATION.
 
     DATA: lv_key            TYPE zif_abapgit_persistence=>ty_repo-key,
           li_repo           TYPE REF TO zif_abapgit_repo,
+          li_log            TYPE REF TO zif_abapgit_log,
           lv_path           TYPE string,
           lv_dest           TYPE rfcdest,
           lv_xstr           TYPE xstring,
@@ -46084,7 +46085,12 @@ CLASS zcl_abapgit_gui_router IMPLEMENTATION.
         ENDCASE.
       WHEN zif_abapgit_definitions=>c_action-zip_export.                      " Export repo as ZIP
         li_repo = zcl_abapgit_repo_srv=>get_instance( )->get( lv_key ).
-        lv_xstr = zcl_abapgit_zip=>encode_files( li_repo->get_files_local( ) ).
+        CREATE OBJECT li_log TYPE zcl_abapgit_log.
+        li_log->set_title( 'Zip Export Log' ).
+        lv_xstr = zcl_abapgit_zip=>encode_files( li_repo->get_files_local( li_log ) ).
+        IF li_log->count( ) > 0.
+          zcl_abapgit_log_viewer=>show_log( li_log ).
+        ENDIF.
         file_download( iv_package = li_repo->get_package( )
                        iv_xstr    = lv_xstr ).
         rs_handled-state = zcl_abapgit_gui=>c_event_state-no_more_act.
@@ -165014,8 +165020,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-15T20:41:10.942Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-15T20:41:10.942Z`.
+* abapmerge 0.16.10 - 2026-12-15T22:05:59.789Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-15T22:05:59.789Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
