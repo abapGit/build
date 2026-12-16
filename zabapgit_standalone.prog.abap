@@ -2027,15 +2027,6 @@ INTERFACE zif_abapgit_pr_enum_provider .
     RAISING
       zcx_abapgit_exception.
 
-  METHODS create_initial_branch
-    IMPORTING
-      iv_readme             TYPE string OPTIONAL
-      iv_branch_name        TYPE string DEFAULT 'main'
-    RETURNING
-      VALUE(rv_branch_name) TYPE string
-    RAISING
-      zcx_abapgit_exception.
-
 ENDINTERFACE.
 
 INTERFACE zif_abapgit_http_agent .
@@ -10122,6 +10113,16 @@ CLASS zcl_abapgit_git_porcelain DEFINITION
         !iv_from TYPE zif_abapgit_git_definitions=>ty_sha1
       RAISING
         zcx_abapgit_exception .
+    CLASS-METHODS create_initial_commit
+      IMPORTING
+        !iv_url          TYPE string
+        !iv_branch_name  TYPE string
+        !is_comment      TYPE zif_abapgit_git_definitions=>ty_comment
+        !it_files        TYPE zif_abapgit_git_definitions=>ty_files_tt
+      RETURNING
+        VALUE(rv_commit) TYPE zif_abapgit_git_definitions=>ty_sha1
+      RAISING
+        zcx_abapgit_exception .
     CLASS-METHODS create_tag
       IMPORTING
         !iv_url TYPE string
@@ -10175,6 +10176,18 @@ CLASS zcl_abapgit_git_porcelain DEFINITION
         !it_expanded      TYPE zif_abapgit_git_definitions=>ty_expanded_tt
       RETURNING
         VALUE(rt_folders) TYPE ty_folders_tt .
+    CLASS-METHODS build_push_objects
+      IMPORTING
+        !is_comment     TYPE zif_abapgit_git_definitions=>ty_comment
+        !it_trees       TYPE ty_trees_tt
+        !it_blobs       TYPE zif_abapgit_git_definitions=>ty_files_tt
+        !iv_parent      TYPE zif_abapgit_git_definitions=>ty_sha1
+        !iv_parent2     TYPE zif_abapgit_git_definitions=>ty_sha1 OPTIONAL
+      EXPORTING
+        !ev_new_commit  TYPE zif_abapgit_git_definitions=>ty_sha1
+        !et_new_objects TYPE zif_abapgit_definitions=>ty_objects_tt
+      RAISING
+        zcx_abapgit_exception .
     CLASS-METHODS receive_pack_push
       IMPORTING
         !is_comment     TYPE zif_abapgit_git_definitions=>ty_comment
@@ -10860,15 +10873,6 @@ CLASS zcl_abapgit_pr_enumerator DEFINITION
         iv_is_org      TYPE abap_bool DEFAULT abap_true
         iv_private     TYPE abap_bool DEFAULT abap_true
         iv_auto_init   TYPE abap_bool DEFAULT abap_true
-      RAISING
-        zcx_abapgit_exception.
-
-    METHODS create_initial_branch
-      IMPORTING
-        iv_readme             TYPE string OPTIONAL
-        iv_branch_name        TYPE string DEFAULT 'main'
-      RETURNING
-        VALUE(rv_branch_name) TYPE string
       RAISING
         zcx_abapgit_exception.
 
@@ -24085,22 +24089,10 @@ CLASS zcl_abapgit_repo_srv DEFINITION
   PROTECTED SECTION.
   PRIVATE SECTION.
 
-    CONSTANTS c_main_branch TYPE string VALUE 'main'.
-
     CLASS-DATA gi_ref TYPE REF TO zif_abapgit_repo_srv .
     DATA mv_init TYPE abap_bool.
     DATA mv_only_favorites TYPE abap_bool.
     DATA mt_list TYPE zif_abapgit_repo_srv=>ty_repo_list .
-
-    METHODS create_initial_branch
-      IMPORTING
-        !iv_url         TYPE string
-        !iv_readme      TYPE string OPTIONAL
-        !iv_branch_name TYPE string DEFAULT c_main_branch
-      RETURNING
-        VALUE(rv_name)  TYPE string
-      RAISING
-        zcx_abapgit_exception.
 
     METHODS determine_branch_name
       IMPORTING
@@ -31236,9 +31228,9 @@ CLASS zcl_abapgit_services_git DEFINITION
 
     CLASS-METHODS get_commit_defaults
       IMPORTING
-        !ii_repo_online TYPE REF TO zif_abapgit_repo_online
+        !iv_url   TYPE string
       CHANGING
-        cs_commit       TYPE zif_abapgit_services_git=>ty_commit_fields
+        cs_commit TYPE zif_abapgit_services_git=>ty_commit_fields
       RAISING
         zcx_abapgit_exception.
 
@@ -31339,6 +31331,21 @@ CLASS zcl_abapgit_services_repo DEFINITION
         zcx_abapgit_exception .
   PROTECTED SECTION.
   PRIVATE SECTION.
+
+    CLASS-METHODS init_empty_remote
+      IMPORTING
+        !iv_url         TYPE string
+      CHANGING
+        !cv_branch_name TYPE string
+      RAISING
+        zcx_abapgit_exception .
+    CLASS-METHODS is_remote_empty
+      IMPORTING
+        !iv_url         TYPE string
+      RETURNING
+        VALUE(rv_empty) TYPE abap_bool
+      RAISING
+        zcx_abapgit_exception .
 
     CLASS-METHODS check_package_exists
       IMPORTING
@@ -44473,12 +44480,25 @@ CLASS zcl_abapgit_services_repo IMPLEMENTATION.
 
     DATA li_repo TYPE REF TO zif_abapgit_repo.
     DATA lx_error TYPE REF TO zcx_abapgit_exception.
+    DATA lv_branch_name TYPE string.
 
     check_package( is_repo_params ).
 
+    " Check before an initial commit is pushed to the remote
+    IF zcl_abapgit_auth=>is_allowed( zif_abapgit_auth=>c_authorization-create_repo ) = abap_false.
+      zcx_abapgit_exception=>raise( 'Not authorized' ).
+    ENDIF.
+
+    lv_branch_name = is_repo_params-branch_name.
+    init_empty_remote(
+      EXPORTING
+        iv_url         = is_repo_params-url
+      CHANGING
+        cv_branch_name = lv_branch_name ).
+
     li_repo = zcl_abapgit_repo_srv=>get_instance( )->new_online(
       iv_url            = is_repo_params-url
-      iv_branch_name    = is_repo_params-branch_name
+      iv_branch_name    = lv_branch_name
       iv_name           = is_repo_params-name
       iv_package        = is_repo_params-package
       iv_display_name   = is_repo_params-display_name
@@ -44571,6 +44591,59 @@ CLASS zcl_abapgit_services_repo IMPLEMENTATION.
         <ls_data_loss>-decision = zif_abapgit_definitions=>c_no.
       ENDIF.
     ENDLOOP.
+
+  ENDMETHOD.
+  METHOD init_empty_remote.
+
+    DATA lv_repo_name TYPE string.
+    DATA ls_commit    TYPE zif_abapgit_services_git=>ty_commit_fields.
+    DATA ls_comment   TYPE zif_abapgit_git_definitions=>ty_comment.
+    DATA lt_files     TYPE zif_abapgit_git_definitions=>ty_files_tt.
+
+    FIELD-SYMBOLS <ls_file> LIKE LINE OF lt_files.
+
+    IF is_remote_empty( iv_url ) = abap_false.
+      RETURN.
+    ENDIF.
+
+    IF cv_branch_name IS INITIAL.
+      cv_branch_name = zif_abapgit_git_definitions=>c_git_branch-main.
+    ELSE.
+      cv_branch_name = zcl_abapgit_git_branch_utils=>complete_heads_branch_name( cv_branch_name ).
+    ENDIF.
+
+    lv_repo_name = zcl_abapgit_url=>name( iv_url ).
+
+    APPEND INITIAL LINE TO lt_files ASSIGNING <ls_file>.
+    <ls_file>-path     = '/'.
+    <ls_file>-filename = 'README.md'.
+    <ls_file>-data     = zcl_abapgit_convert=>string_to_xstring_utf8( |# { lv_repo_name }\n| ).
+
+    ls_commit-comment = 'Initial commit'.
+    zcl_abapgit_services_git=>get_commit_defaults(
+      EXPORTING
+        iv_url    = iv_url
+      CHANGING
+        cs_commit = ls_commit ).
+    zcl_abapgit_services_git=>validate_commit( ls_commit ).
+
+    ls_comment-committer-name  = ls_commit-committer_name.
+    ls_comment-committer-email = ls_commit-committer_email.
+    ls_comment-comment         = ls_commit-comment.
+
+    zcl_abapgit_git_porcelain=>create_initial_commit(
+      iv_url         = iv_url
+      iv_branch_name = cv_branch_name
+      is_comment     = ls_comment
+      it_files       = lt_files ).
+
+  ENDMETHOD.
+  METHOD is_remote_empty.
+
+    DATA li_branch_list TYPE REF TO zif_abapgit_git_branch_list.
+
+    li_branch_list = zcl_abapgit_git_factory=>get_git_transport( )->branches( iv_url ).
+    rv_empty = boolc( li_branch_list->get_branches_only( ) IS INITIAL ).
 
   ENDMETHOD.
   METHOD is_customizing_selected.
@@ -45222,17 +45295,15 @@ CLASS zcl_abapgit_services_git IMPLEMENTATION.
   METHOD get_commit_defaults.
 
     DATA:
-      lv_repo_url      TYPE string,
       li_user_settings TYPE REF TO zif_abapgit_persist_user,
       li_user_record   TYPE REF TO zif_abapgit_user_record,
       li_exit          TYPE REF TO zif_abapgit_exit.
 
     li_user_settings = zcl_abapgit_persist_factory=>get_user( ).
     li_user_record   = zcl_abapgit_env_factory=>get_user_record( ).
-    lv_repo_url      = ii_repo_online->get_url( ).
 
-    IF cs_commit-committer_name IS INITIAL AND lv_repo_url IS NOT INITIAL.
-      cs_commit-committer_name = li_user_settings->get_repo_git_user_name( lv_repo_url ).
+    IF cs_commit-committer_name IS INITIAL AND iv_url IS NOT INITIAL.
+      cs_commit-committer_name = li_user_settings->get_repo_git_user_name( iv_url ).
     ENDIF.
     IF cs_commit-committer_name IS INITIAL.
       cs_commit-committer_name = li_user_settings->get_default_git_user_name( ).
@@ -45241,8 +45312,8 @@ CLASS zcl_abapgit_services_git IMPLEMENTATION.
       cs_commit-committer_name = li_user_record->get_name( sy-uname ).
     ENDIF.
 
-    IF cs_commit-committer_email IS INITIAL AND lv_repo_url IS NOT INITIAL.
-      cs_commit-committer_email = li_user_settings->get_repo_git_user_email( lv_repo_url ).
+    IF cs_commit-committer_email IS INITIAL AND iv_url IS NOT INITIAL.
+      cs_commit-committer_email = li_user_settings->get_repo_git_user_email( iv_url ).
     ENDIF.
     IF cs_commit-committer_email IS INITIAL.
       cs_commit-committer_email = li_user_settings->get_default_git_user_email( ).
@@ -45254,7 +45325,7 @@ CLASS zcl_abapgit_services_git IMPLEMENTATION.
     li_exit = zcl_abapgit_exit=>get_instance( ).
     li_exit->change_committer_info(
       EXPORTING
-        iv_repo_url = lv_repo_url
+        iv_repo_url = iv_url
       CHANGING
         cv_name     = cs_commit-committer_name
         cv_email    = cs_commit-committer_email ).
@@ -52971,9 +53042,9 @@ CLASS zcl_abapgit_gui_page_commit IMPLEMENTATION.
 
     zcl_abapgit_services_git=>get_commit_defaults(
       EXPORTING
-        ii_repo_online = mi_repo_online
+        iv_url    = mi_repo_online->get_url( )
       CHANGING
-        cs_commit      = ms_commit ).
+        cs_commit = ms_commit ).
 
     ms_commit-comment = get_comment_default( ).
 
@@ -72877,13 +72948,6 @@ CLASS zcl_abapgit_repo_srv IMPLEMENTATION.
     APPEND ii_repo TO mt_list.
 
   ENDMETHOD.
-  METHOD create_initial_branch.
-
-    rv_name = zcl_abapgit_pr_enumerator=>new( iv_url )->create_initial_branch(
-      iv_readme      = iv_readme
-      iv_branch_name = iv_branch_name ).
-
-  ENDMETHOD.
   METHOD determine_branch_name.
 
     DATA lo_branch_list TYPE REF TO zif_abapgit_git_branch_list.
@@ -73372,11 +73436,7 @@ CLASS zcl_abapgit_repo_srv IMPLEMENTATION.
 
     " New repos without any commits do not have a branch yet
     IF lv_branch_name IS INITIAL.
-      lv_branch_name = create_initial_branch( lv_url ).
-
-      lv_branch_name = determine_branch_name(
-        iv_name = lv_branch_name
-        iv_url  = lv_url ).
+      zcx_abapgit_exception=>raise( 'Repository is empty' ).
     ENDIF.
 
     " Repo Settings
@@ -152343,17 +152403,6 @@ CLASS zcl_abapgit_pr_enumerator IMPLEMENTATION.
     ENDTRY.
 
   ENDMETHOD.
-  METHOD create_initial_branch.
-
-    IF mi_enum_provider IS NOT BOUND.
-      RETURN.
-    ENDIF.
-
-    rv_branch_name = mi_enum_provider->create_initial_branch(
-      iv_readme      = iv_readme
-      iv_branch_name = iv_branch_name ).
-
-  ENDMETHOD.
   METHOD create_provider.
 
     DATA li_agent TYPE REF TO zif_abapgit_http_agent.
@@ -152826,43 +152875,6 @@ CLASS zcl_abapgit_pr_enum_github IMPLEMENTATION.
     ENDIF.
 
   ENDMETHOD.
-  METHOD zif_abapgit_pr_enum_provider~create_initial_branch.
-* https://docs.github.com/en/rest/repos/contents?apiVersion=2022-11-28#create-or-update-file-contents--parameters
-
-    DATA lv_owner    TYPE string.
-    DATA lv_repo     TYPE string.
-    DATA lv_url      TYPE string.
-    DATA lv_contents TYPE string.
-    DATA lv_json     TYPE string.
-    DATA li_response TYPE REF TO zif_abapgit_http_response.
-
-    lv_url = mv_repo_url && '/contents/README.md'.
-    SPLIT mv_user_and_repo AT '/' INTO lv_owner lv_repo.
-
-    lv_contents = iv_readme.
-
-    IF lv_contents IS INITIAL.
-      lv_contents = |# { to_upper( lv_repo ) }|.
-    ENDIF.
-
-    lv_json = |\{\n| &&
-              |  "message": "Initial commit",\n| &&
-              |  "content": "{ cl_http_utility=>encode_base64( lv_contents ) }",\n| &&
-              |  "branch": "{ iv_branch_name }"\n| &&
-              |\}|.
-
-    li_response = mi_http_agent->request(
-      iv_url     = lv_url
-      iv_method  = zif_abapgit_http_agent=>c_methods-put
-      iv_payload = lv_json ).
-
-    IF li_response->is_ok( ) = abap_false.
-      zcx_abapgit_exception=>raise( |Error creating initial { iv_branch_name } branch: { li_response->error( ) }| ).
-    ENDIF.
-
-    rv_branch_name = iv_branch_name.
-
-  ENDMETHOD.
   METHOD zif_abapgit_pr_enum_provider~create_repository.
 * https://docs.github.com/en/rest/repos/repos?apiVersion=2022-11-28#create-an-organization-repository
 
@@ -152999,9 +153011,6 @@ CLASS zcl_abapgit_pr_enum_gitea IMPLEMENTATION.
 
     rs_info-pulls = convert_list( li_pulls_json ).
 
-  ENDMETHOD.
-  METHOD zif_abapgit_pr_enum_provider~create_initial_branch.
-    zcx_abapgit_exception=>raise( 'Not implemented for Gitea' ).
   ENDMETHOD.
   METHOD zif_abapgit_pr_enum_provider~create_repository.
     zcx_abapgit_exception=>raise( 'Not implemented for Gitea' ).
@@ -154381,6 +154390,93 @@ CLASS zcl_abapgit_git_tag IMPLEMENTATION.
 ENDCLASS.
 
 CLASS zcl_abapgit_git_porcelain IMPLEMENTATION.
+  METHOD build_push_objects.
+
+    DATA: lv_time   TYPE zcl_abapgit_git_time=>ty_unixtime,
+          lv_commit TYPE xstring,
+          ls_object LIKE LINE OF et_new_objects,
+          ls_commit TYPE zcl_abapgit_git_pack=>ty_commit,
+          lv_uindex TYPE sy-index.
+
+    FIELD-SYMBOLS: <ls_tree> LIKE LINE OF it_trees,
+                   <ls_blob> LIKE LINE OF it_blobs.
+* the caller can supply a timestamp, eg when replaying historic changes,
+* it is used for both the committer and the author
+    lv_time = is_comment-time.
+    IF lv_time IS INITIAL.
+      lv_time = zcl_abapgit_git_time=>get_unix( ).
+    ENDIF.
+
+    READ TABLE it_trees ASSIGNING <ls_tree> WITH KEY path = '/'.
+    ASSERT sy-subrc = 0.
+
+* new commit
+    ls_commit-committer = |{ is_comment-committer-name
+      } <{ is_comment-committer-email }> { lv_time }|.
+    IF is_comment-author-name IS NOT INITIAL.
+      ls_commit-author = |{ is_comment-author-name
+        } <{ is_comment-author-email }> { lv_time }|.
+    ELSE.
+      ls_commit-author = ls_commit-committer.
+    ENDIF.
+
+    ls_commit-tree      = <ls_tree>-sha1.
+    ls_commit-parent    = iv_parent.
+    ls_commit-parent2   = iv_parent2.
+    ls_commit-body      = is_comment-comment.
+    lv_commit = zcl_abapgit_git_pack=>encode_commit( ls_commit ).
+
+    ls_object-sha1 = zcl_abapgit_hash=>sha1_commit( lv_commit ).
+    ls_object-type = zif_abapgit_git_definitions=>c_type-commit.
+    ls_object-data = lv_commit.
+    APPEND ls_object TO et_new_objects.
+
+    LOOP AT it_trees ASSIGNING <ls_tree>.
+      CLEAR ls_object.
+      ls_object-sha1 = <ls_tree>-sha1.
+
+      READ TABLE et_new_objects
+        WITH KEY type COMPONENTS
+          type = zif_abapgit_git_definitions=>c_type-tree
+          sha1 = ls_object-sha1
+        TRANSPORTING NO FIELDS.
+      IF sy-subrc = 0.
+* two identical trees added at the same time, only add one to the pack
+        CONTINUE.
+      ENDIF.
+
+      ls_object-type = zif_abapgit_git_definitions=>c_type-tree.
+      ls_object-data = <ls_tree>-data.
+      lv_uindex = lv_uindex + 1.
+      ls_object-index = lv_uindex.
+      APPEND ls_object TO et_new_objects.
+    ENDLOOP.
+
+    LOOP AT it_blobs ASSIGNING <ls_blob>.
+      CLEAR ls_object.
+      ls_object-sha1 = zcl_abapgit_hash=>sha1_blob( <ls_blob>-data ).
+
+      READ TABLE et_new_objects
+        WITH KEY type COMPONENTS
+          type = zif_abapgit_git_definitions=>c_type-blob
+          sha1 = ls_object-sha1
+        TRANSPORTING NO FIELDS.
+      IF sy-subrc = 0.
+* two identical files added at the same time, only add one blob to the pack
+        CONTINUE.
+      ENDIF.
+
+      ls_object-type = zif_abapgit_git_definitions=>c_type-blob.
+* note <ls_blob>-data can be empty, #1857 allow empty files - some more checks needed?
+      ls_object-data = <ls_blob>-data.
+      lv_uindex = lv_uindex + 1.
+      ls_object-index = lv_uindex.
+      APPEND ls_object TO et_new_objects.
+    ENDLOOP.
+
+    ev_new_commit = zcl_abapgit_hash=>sha1_commit( lv_commit ).
+
+  ENDMETHOD.
   METHOD build_trees.
 
     DATA: lt_nodes   TYPE zcl_abapgit_git_pack=>ty_nodes_tt,
@@ -154486,6 +154582,36 @@ CLASS zcl_abapgit_git_porcelain IMPLEMENTATION.
       iv_new         = iv_from
       iv_branch_name = iv_name
       iv_pack        = empty_packfile( ) ).
+
+  ENDMETHOD.
+  METHOD create_initial_commit.
+
+    DATA lt_expanded TYPE zif_abapgit_git_definitions=>ty_expanded_tt.
+    DATA lt_trees    TYPE ty_trees_tt.
+
+    FIELD-SYMBOLS <ls_file> LIKE LINE OF it_files.
+    FIELD-SYMBOLS <ls_exp>  LIKE LINE OF lt_expanded.
+
+    LOOP AT it_files ASSIGNING <ls_file>.
+      APPEND INITIAL LINE TO lt_expanded ASSIGNING <ls_exp>.
+      <ls_exp>-path  = <ls_file>-path.
+      <ls_exp>-name  = <ls_file>-filename.
+      <ls_exp>-sha1  = zcl_abapgit_hash=>sha1_blob( <ls_file>-data ).
+      <ls_exp>-chmod = zif_abapgit_git_definitions=>c_chmod-file.
+    ENDLOOP.
+
+    lt_trees = build_trees( lt_expanded ).
+
+    receive_pack_push(
+      EXPORTING
+        is_comment     = is_comment
+        it_trees       = lt_trees
+        it_blobs       = it_files
+        iv_parent      = ''
+        iv_url         = iv_url
+        iv_branch_name = iv_branch_name
+      IMPORTING
+        ev_new_commit  = rv_commit ).
 
   ENDMETHOD.
   METHOD create_lightweight_tag.
@@ -154753,96 +154879,31 @@ CLASS zcl_abapgit_git_porcelain IMPLEMENTATION.
   ENDMETHOD.
   METHOD receive_pack_push.
 
-    DATA: lv_time   TYPE zcl_abapgit_git_time=>ty_unixtime,
-          lv_commit TYPE xstring,
-          lv_pack   TYPE xstring,
-          ls_object LIKE LINE OF et_new_objects,
-          ls_commit TYPE zcl_abapgit_git_pack=>ty_commit,
-          lv_uindex TYPE sy-index.
+    DATA lv_pack TYPE xstring.
+    DATA lv_old  TYPE zif_abapgit_git_definitions=>ty_sha1.
 
-    FIELD-SYMBOLS: <ls_tree> LIKE LINE OF it_trees,
-                   <ls_blob> LIKE LINE OF it_blobs.
-* the caller can supply a timestamp, eg when replaying historic changes,
-* it is used for both the committer and the author
-    lv_time = is_comment-time.
-    IF lv_time IS INITIAL.
-      lv_time = zcl_abapgit_git_time=>get_unix( ).
-    ENDIF.
-
-    READ TABLE it_trees ASSIGNING <ls_tree> WITH KEY path = '/'.
-    ASSERT sy-subrc = 0.
-
-* new commit
-    ls_commit-committer = |{ is_comment-committer-name
-      } <{ is_comment-committer-email }> { lv_time }|.
-    IF is_comment-author-name IS NOT INITIAL.
-      ls_commit-author = |{ is_comment-author-name
-        } <{ is_comment-author-email }> { lv_time }|.
-    ELSE.
-      ls_commit-author = ls_commit-committer.
-    ENDIF.
-
-    ls_commit-tree      = <ls_tree>-sha1.
-    ls_commit-parent    = iv_parent.
-    ls_commit-parent2   = iv_parent2.
-    ls_commit-body      = is_comment-comment.
-    lv_commit = zcl_abapgit_git_pack=>encode_commit( ls_commit ).
-
-    ls_object-sha1 = zcl_abapgit_hash=>sha1_commit( lv_commit ).
-    ls_object-type = zif_abapgit_git_definitions=>c_type-commit.
-    ls_object-data = lv_commit.
-    APPEND ls_object TO et_new_objects.
-
-    LOOP AT it_trees ASSIGNING <ls_tree>.
-      CLEAR ls_object.
-      ls_object-sha1 = <ls_tree>-sha1.
-
-      READ TABLE et_new_objects
-        WITH KEY type COMPONENTS
-          type = zif_abapgit_git_definitions=>c_type-tree
-          sha1 = ls_object-sha1
-        TRANSPORTING NO FIELDS.
-      IF sy-subrc = 0.
-* two identical trees added at the same time, only add one to the pack
-        CONTINUE.
-      ENDIF.
-
-      ls_object-type = zif_abapgit_git_definitions=>c_type-tree.
-      ls_object-data = <ls_tree>-data.
-      lv_uindex = lv_uindex + 1.
-      ls_object-index = lv_uindex.
-      APPEND ls_object TO et_new_objects.
-    ENDLOOP.
-
-    LOOP AT it_blobs ASSIGNING <ls_blob>.
-      CLEAR ls_object.
-      ls_object-sha1 = zcl_abapgit_hash=>sha1_blob( <ls_blob>-data ).
-
-      READ TABLE et_new_objects
-        WITH KEY type COMPONENTS
-          type = zif_abapgit_git_definitions=>c_type-blob
-          sha1 = ls_object-sha1
-        TRANSPORTING NO FIELDS.
-      IF sy-subrc = 0.
-* two identical files added at the same time, only add one blob to the pack
-        CONTINUE.
-      ENDIF.
-
-      ls_object-type = zif_abapgit_git_definitions=>c_type-blob.
-* note <ls_blob>-data can be empty, #1857 allow empty files - some more checks needed?
-      ls_object-data = <ls_blob>-data.
-      lv_uindex = lv_uindex + 1.
-      ls_object-index = lv_uindex.
-      APPEND ls_object TO et_new_objects.
-    ENDLOOP.
+    build_push_objects(
+      EXPORTING
+        is_comment     = is_comment
+        it_trees       = it_trees
+        it_blobs       = it_blobs
+        iv_parent      = iv_parent
+        iv_parent2     = iv_parent2
+      IMPORTING
+        ev_new_commit  = ev_new_commit
+        et_new_objects = et_new_objects ).
 
     lv_pack = zcl_abapgit_git_pack=>encode( et_new_objects ).
 
-    ev_new_commit = zcl_abapgit_hash=>sha1_commit( lv_commit ).
+* a commit without parent creates the branch, the old value is then all zeros
+    lv_old = iv_parent.
+    IF lv_old IS INITIAL.
+      lv_old = c_zero.
+    ENDIF.
 
     zcl_abapgit_git_transport=>receive_pack(
       iv_url         = iv_url
-      iv_old         = iv_parent
+      iv_old         = lv_old
       iv_new         = ev_new_commit
       iv_branch_name = iv_branch_name
       iv_pack        = lv_pack ).
@@ -156358,8 +156419,6 @@ CLASS zcl_abapgit_git_branch_list IMPLEMENTATION.
       ELSEIF sy-tabix > 1 AND strlen( lv_data ) > 45.
         lv_hash = lv_data+4.
         lv_name = lv_data+45.
-      ELSEIF sy-tabix = 1 AND strlen( lv_data ) = 8 AND lv_data(8) = '00000000'.
-        zcx_abapgit_exception=>raise( 'No branches, create branch manually by adding file' ).
       ELSE.
         CONTINUE.
       ENDIF.
@@ -161306,9 +161365,9 @@ CLASS zcl_abapgit_transport_2_branch IMPLEMENTATION.
 
     zcl_abapgit_services_git=>get_commit_defaults(
       EXPORTING
-        ii_repo_online = ii_repo_online
+        iv_url    = ii_repo_online->get_url( )
       CHANGING
-        cs_commit      = rs_commit ).
+        cs_commit = rs_commit ).
 
     IF rs_commit-committer_name IS INITIAL.
       rs_commit-committer_name = sy-uname.
@@ -165061,8 +165120,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-16T15:10:40.274Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-16T15:10:40.274Z`.
+* abapmerge 0.16.10 - 2026-12-16T17:34:32.902Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-16T17:34:32.902Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
