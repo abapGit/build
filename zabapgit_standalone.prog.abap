@@ -116639,17 +116639,13 @@ CLASS zcl_abapgit_object_enho IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_object~exists.
 
-    DATA: lv_enh_id TYPE enhname.
+    DATA lv_enh_id TYPE enhname.
+
     lv_enh_id = ms_item-obj_name.
-    TRY.
-        cl_enh_factory=>get_enhancement(
-          enhancement_id   = lv_enh_id
-          run_dark         = abap_true
-          bypassing_buffer = abap_true ).
-        rv_bool = abap_true.
-      CATCH cx_enh_root.
-        rv_bool = abap_false.
-    ENDTRY.
+    SELECT SINGLE enhname FROM enhheader INTO lv_enh_id
+      WHERE enhname = lv_enh_id
+        AND version IN ('A', 'I').
+    rv_bool = boolc( sy-subrc = 0 ).
 
   ENDMETHOD.
   METHOD zif_abapgit_object~get_comparator.
@@ -165065,8 +165061,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-16T14:02:51.338Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-16T14:02:51.338Z`.
+* abapmerge 0.16.10 - 2026-12-16T15:10:40.274Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-16T15:10:40.274Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
