@@ -81294,22 +81294,40 @@ CLASS zcl_abapgit_objects_program IMPLEMENTATION.
             permission_error  = 4
             OTHERS            = 5 ##FM_SUBRC_OK.
       CATCH cx_sy_dyn_call_param_not_found.
-        CALL FUNCTION 'RPY_PROGRAM_INSERT'
-          EXPORTING
-            development_class = iv_package
-            program_name      = is_progdir-name
-            program_type      = is_progdir-subc
-            title_string      = iv_title
-            save_inactive     = iv_state
-            suppress_dialog   = abap_true
-          TABLES
-            source_extended   = it_source
-          EXCEPTIONS
-            already_exists    = 1
-            cancelled         = 2
-            name_not_allowed  = 3
-            permission_error  = 4
-            OTHERS            = 5 ##FM_SUBRC_OK.
+        TRY.
+            CALL FUNCTION 'RPY_PROGRAM_INSERT'
+              EXPORTING
+                development_class = iv_package
+                program_name      = is_progdir-name
+                program_type      = is_progdir-subc
+                title_string      = iv_title
+                save_inactive     = iv_state
+                suppress_dialog   = abap_true " Parameter missing in 702
+              TABLES
+                source_extended   = it_source
+              EXCEPTIONS
+                already_exists    = 1
+                cancelled         = 2
+                name_not_allowed  = 3
+                permission_error  = 4
+                OTHERS            = 5 ##FM_SUBRC_OK.
+          CATCH cx_sy_dyn_call_param_not_found.
+            CALL FUNCTION 'RPY_PROGRAM_INSERT'
+              EXPORTING
+                development_class = iv_package
+                program_name      = is_progdir-name
+                program_type      = is_progdir-subc
+                title_string      = iv_title
+                save_inactive     = iv_state
+              TABLES
+                source_extended   = it_source
+              EXCEPTIONS
+                already_exists    = 1
+                cancelled         = 2
+                name_not_allowed  = 3
+                permission_error  = 4
+                OTHERS            = 5 ##FM_SUBRC_OK.
+        ENDTRY.
     ENDTRY.
     IF sy-subrc = 3.
 
@@ -165128,8 +165146,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-16T17:54:40.939Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-16T17:54:40.939Z`.
+* abapmerge 0.16.10 - 2026-12-16T22:25:57.904Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-16T22:25:57.904Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
