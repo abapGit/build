@@ -26509,6 +26509,11 @@ CLASS zcl_abapgit_gui_picklist DEFINITION
         VALUE(ro_form) TYPE REF TO zcl_abapgit_html_form
       RAISING
         zcx_abapgit_exception.
+    METHODS render_search
+      IMPORTING
+        !iv_title      TYPE string
+      RETURNING
+        VALUE(rv_html) TYPE string.
     METHODS return_state
       RETURNING
         VALUE(rv_state) TYPE zif_abapgit_gui_event_handler=>ty_handling_result-state.
@@ -36306,6 +36311,10 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '.dialog .radio-container input[type="radio"]:checked + label {' ).
     lo_buf->add( '  border: 1px solid transparent;' ).
     lo_buf->add( '}' ).
+    lo_buf->add( '#picklist-no-match {' ).
+    lo_buf->add( '  font-size: 90%;' ).
+    lo_buf->add( '  padding: 3px 8px;' ).
+    lo_buf->add( '}' ).
     lo_buf->add( '.dialog .radio-container label:hover {' ).
     lo_buf->add( '  background-color: rgba(0, 0, 0, 0.1);' ).
     lo_buf->add( '}' ).
@@ -39563,9 +39572,16 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  gKeyboard.on("keydown", gKeyboard.order.menus, new KeyNavigation().getHandler());' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
+    lo_buf->add( 'function isSelectableRadio(radio) {' ).
+    lo_buf->add( '  var label = radio.nextElementSibling;' ).
+    lo_buf->add( '  return !radio.disabled && !(label && label.style && label.style.display === "none");' ).
+    lo_buf->add( '}' ).
+    lo_buf->add( '' ).
     lo_buf->add( '// Picklists hide their radio buttons behind labels, so native radio keyboard' ).
     lo_buf->add( '// navigation cannot reach them. Move the checked state without clicking: a' ).
     lo_buf->add( '// selection must never submit the form until the user chooses it.' ).
+    lo_buf->add( '// The selected entry has the focus, Ctrl+F goes to the search field. That one' ).
+    lo_buf->add( '// keeps the focus while the arrow keys move the selection.' ).
     lo_buf->add( '// eslint-disable-next-line no-unused-vars' ).
     lo_buf->add( 'function enablePicklistNavigation() {' ).
     lo_buf->add( '  var picklist = document.querySelector(".picklist");' ).
@@ -39586,32 +39602,112 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '  updateTabStop(initial);' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  picklist.addEventListener("click", function(event) {' ).
+    lo_buf->add( '  var search     = document.getElementById("picklist-search");' ).
+    lo_buf->add( '  var noMatch    = document.getElementById("picklist-no-match");' ).
+    lo_buf->add( '  var lastQuery  = search ? search.value : "";' ).
+    lo_buf->add( '  var sizeLocked = false;' ).
+    lo_buf->add( '  // Snapshot the label texts before link hints can append hint codes into them' ).
+    lo_buf->add( '  var texts = [];' ).
+    lo_buf->add( '  for (var t = 0; t < radios.length; t++) {' ).
+    lo_buf->add( '    texts.push(radios[t].nextElementSibling.textContent.toLowerCase());' ).
+    lo_buf->add( '  }' ).
+    lo_buf->add( '' ).
+    lo_buf->add( '  function hasSelection() {' ).
     lo_buf->add( '    for (var i = 0; i < radios.length; i++) {' ).
-    lo_buf->add( '      var label = radios[i].nextElementSibling;' ).
-    lo_buf->add( '      if (!radios[i].disabled && (event.target === radios[i] || label.contains(event.target))) {' ).
+    lo_buf->add( '      if (radios[i].checked && isSelectableRadio(radios[i])) return true;' ).
+    lo_buf->add( '    }' ).
+    lo_buf->add( '    return false;' ).
+    lo_buf->add( '  }' ).
+    lo_buf->add( '' ).
+    lo_buf->add( '  // Show the entries containing all words of the search, in any order. The first' ).
+    lo_buf->add( '  // one gets selected: an entry which is not visible must never be chosen.' ).
+    lo_buf->add( '  function applySearch() {' ).
+    lo_buf->add( '    if (search.value === lastQuery) return;' ).
+    lo_buf->add( '    lastQuery = search.value;' ).
+    lo_buf->add( '' ).
+    lo_buf->add( '    var words = search.value.toLowerCase().split(/\s+/);' ).
+    lo_buf->add( '    if (!sizeLocked) {' ).
+    lo_buf->add( '      sizeLocked = true;' ).
+    lo_buf->add( '      var list = radios[0].parentNode;' ).
+    lo_buf->add( '      while (list !== picklist && !list.classList.contains("radio-container")) list = list.parentNode;' ).
+    lo_buf->add( '      list.style.boxSizing = "border-box";' ).
+    lo_buf->add( '      list.style.minWidth  = list.offsetWidth + "px";' ).
+    lo_buf->add( '      // Keep the height inside a centered popup so it does not jump while typing,' ).
+    lo_buf->add( '      // capped to the viewport so long lists do not leave the buttons off-screen.' ).
+    lo_buf->add( '      var modal = document.getElementById("modal");' ).
+    lo_buf->add( '      if (modal && modal.contains(picklist)) {' ).
+    lo_buf->add( '        var viewport    = window.innerHeight || document.documentElement.clientHeight;' ).
+    lo_buf->add( '        var modalHeight = modal.scrollHeight || picklist.offsetHeight || list.offsetHeight;' ).
+    lo_buf->add( '        var chrome      = Math.max(0, modalHeight - list.offsetHeight);' ).
+    lo_buf->add( '        var maxHeight   = viewport ? Math.max(0, viewport - chrome) : list.offsetHeight;' ).
+    lo_buf->add( '        var minHeight   = Math.min(list.offsetHeight, maxHeight);' ).
+    lo_buf->add( '        if (minHeight > 0) list.style.minHeight = minHeight + "px";' ).
+    lo_buf->add( '      }' ).
+    lo_buf->add( '      if (noMatch) list.appendChild(noMatch);' ).
+    lo_buf->add( '    }' ).
+    lo_buf->add( '' ).
+    lo_buf->add( '    var first, hasMatch = false;' ).
+    lo_buf->add( '    for (var i = 0; i < radios.length; i++) {' ).
+    lo_buf->add( '      var label   = radios[i].nextElementSibling;' ).
+    lo_buf->add( '      var isMatch = words.every(function(word) { return texts[i].indexOf(word) !== -1 });' ).
+    lo_buf->add( '      label.style.display = isMatch ? "" : "none";' ).
+    lo_buf->add( '      radios[i].checked   = false;' ).
+    lo_buf->add( '      if (isMatch) hasMatch = true;' ).
+    lo_buf->add( '      if (!first && isSelectableRadio(radios[i])) first = radios[i];' ).
+    lo_buf->add( '    }' ).
+    lo_buf->add( '    if (first) first.checked = true;' ).
+    lo_buf->add( '    updateTabStop(first);' ).
+    lo_buf->add( '    if (noMatch) noMatch.style.display = hasMatch ? "none" : "";' ).
+    lo_buf->add( '  }' ).
+    lo_buf->add( '' ).
+    lo_buf->add( '  if (search) {' ).
+    lo_buf->add( '    search.addEventListener("input", applySearch);' ).
+    lo_buf->add( '    if (initial) initial.nextElementSibling.focus();' ).
+    lo_buf->add( '  }' ).
+    lo_buf->add( '' ).
+    lo_buf->add( '  // Capture before the WebGUI command handler and for non-bubbling clicks' ).
+    lo_buf->add( '  // from link hints. Enter acts on the focused label, so keep it in sync.' ).
+    lo_buf->add( '  var main = picklist.querySelector(".main");' ).
+    lo_buf->add( '  picklist.addEventListener("click", function(event) {' ).
+    lo_buf->add( '    if (search && main && main.contains(event.target) && !hasSelection()) {' ).
+    lo_buf->add( '      event.preventDefault();' ).
+    lo_buf->add( '      event.stopPropagation();' ).
+    lo_buf->add( '      return;' ).
+    lo_buf->add( '    }' ).
+    lo_buf->add( '    for (var i = 0; i < radios.length; i++) {' ).
+    lo_buf->add( '      if (event.target === radios[i] && isSelectableRadio(radios[i])) {' ).
     lo_buf->add( '        updateTabStop(radios[i]);' ).
+    lo_buf->add( '        radios[i].nextElementSibling.focus();' ).
     lo_buf->add( '        return;' ).
     lo_buf->add( '      }' ).
     lo_buf->add( '    }' ).
-    lo_buf->add( '  });' ).
+    lo_buf->add( '  }, true);' ).
     lo_buf->add( '' ).
     lo_buf->add( '  gKeyboard.on("keydown", gKeyboard.order.page, function(event) {' ).
-    lo_buf->add( '    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey' ).
+    lo_buf->add( '    if (event.defaultPrevented || event.altKey || event.metaKey || event.shiftKey' ).
     lo_buf->add( '      || CommandPalette.isVisible()) return;' ).
     lo_buf->add( '    var active = document.activeElement;' ).
     lo_buf->add( '    var modal = document.getElementById("modal");' ).
     lo_buf->add( '    if (modal && !modal.contains(picklist)) return;' ).
+    lo_buf->add( '    if (event.ctrlKey) {' ).
+    lo_buf->add( '      if (search && (event.key === "f" || event.key === "F")) {' ).
+    lo_buf->add( '        event.preventDefault(); // instead of the search of the browser' ).
+    lo_buf->add( '        search.focus();' ).
+    lo_buf->add( '        search.select();' ).
+    lo_buf->add( '      }' ).
+    lo_buf->add( '      return;' ).
+    lo_buf->add( '    }' ).
     lo_buf->add( '    // In-page picklists may open while the focus is still on the page behind' ).
     lo_buf->add( '    // them. Editing fields and other controls keep their own keys.' ).
-    lo_buf->add( '    if (gKeyboard.isTakenByField(active, true) || active && active.nodeName === "BUTTON") return;' ).
+    lo_buf->add( '    var isSearching = Boolean(search) && active === search;' ).
+    lo_buf->add( '    if (!isSearching && gKeyboard.isTakenByField(active, true) || active && active.nodeName === "BUTTON") return;' ).
     lo_buf->add( '    if (active && active.nodeName !== "BODY" && !picklist.contains(active) && !modal) return;' ).
     lo_buf->add( '' ).
     lo_buf->add( '    var offset = gKeyboard.getVerticalArrow(event);' ).
     lo_buf->add( '    if (offset) {' ).
     lo_buf->add( '      var enabled = [], selected = -1;' ).
     lo_buf->add( '      for (var j = 0; j < radios.length; j++) {' ).
-    lo_buf->add( '        if (radios[j].disabled) continue;' ).
+    lo_buf->add( '        if (!isSelectableRadio(radios[j])) continue;' ).
     lo_buf->add( '        if (radios[j].checked) selected = enabled.length;' ).
     lo_buf->add( '        enabled.push(radios[j]);' ).
     lo_buf->add( '      }' ).
@@ -39622,9 +39718,12 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '      radio.checked = true;' ).
     lo_buf->add( '      updateTabStop(radio);' ).
     lo_buf->add( '      var label = radio.nextElementSibling;' ).
-    lo_buf->add( '      label.focus();' ).
+    lo_buf->add( '      if (!isSearching) label.focus(); // stay in the search field to continue typing' ).
     lo_buf->add( '      scrollRowIntoView(label);' ).
     lo_buf->add( '      event.preventDefault();' ).
+    lo_buf->add( '    } else if (event.key === "Enter" && isSearching) {' ).
+    lo_buf->add( '      event.preventDefault();' ).
+    lo_buf->add( '      if (!event.repeat && hasSelection()) picklist.querySelector(".main").click();' ).
     lo_buf->add( '    } else if (event.key === "Enter" && active && active.nodeName === "LABEL") {' ).
     lo_buf->add( '      // Tab can focus a label without selecting its radio first.' ).
     lo_buf->add( '      var focusedRadio = document.getElementById(active.getAttribute("for"));' ).
@@ -39685,8 +39784,11 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  //   <span class="pending">12</span><span>3</span>' ).
     lo_buf->add( '  // </span>' ).
     lo_buf->add( '  for (var i = 0, N = hintTargets.length; i < N; i++) {' ).
-    lo_buf->add( '    // skip hidden fields' ).
+    lo_buf->add( '    // skip hidden fields and picklist radios whose label was filtered out' ).
     lo_buf->add( '    if (hintTargets[i].type === "hidden" || this.isDisabled(hintTargets[i])) {' ).
+    lo_buf->add( '      continue;' ).
+    lo_buf->add( '    }' ).
+    lo_buf->add( '    if (hintTargets[i].type === "radio" && !isSelectableRadio(hintTargets[i])) {' ).
     lo_buf->add( '      continue;' ).
     lo_buf->add( '    }' ).
     lo_buf->add( '' ).
@@ -40769,7 +40871,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    .forEach(function(input) {' ).
     lo_buf->add( '      items.push({' ).
     lo_buf->add( '        action: function() {' ).
-    lo_buf->add( '          if (input.type === "button") {' ).
+    lo_buf->add( '          // A direct form.submit() would bypass the picklist selection guard.' ).
+    lo_buf->add( '          if (input.type === "button" || input === document.querySelector(".picklist .main")) {' ).
     lo_buf->add( '            clickSapEvent(input);' ).
     lo_buf->add( '          } else if (input.form.action.includes(input.formAction) || input.classList.contains("main")) {' ).
     lo_buf->add( '            submitForm(input.form);' ).
@@ -40785,8 +40888,9 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  [].slice.call(document.querySelectorAll("input[type=''radio'']"))' ).
     lo_buf->add( '    .forEach(function(input) {' ).
     lo_buf->add( '      items.push({' ).
+    lo_buf->add( '        isAvailable: function() { return isSelectableRadio(input) },' ).
     lo_buf->add( '        action: function() {' ).
-    lo_buf->add( '          input.click();' ).
+    lo_buf->add( '          if (isSelectableRadio(input)) input.click();' ).
     lo_buf->add( '        },' ).
     lo_buf->add( '        title: document.querySelector("label[for=''" + input.id + "'']").textContent' ).
     lo_buf->add( '      });' ).
@@ -63848,6 +63952,13 @@ CLASS zcl_abapgit_gui_picklist IMPLEMENTATION.
       lv_title = mv_title.
     ENDIF.
 
+    IF <lt_list> IS NOT INITIAL.
+      ro_form->freetext(
+        iv_name = 'search'
+        iv_text = render_search( lv_title ) ).
+      CLEAR lv_title.
+    ENDIF.
+
     ro_form->radio(
       iv_name          = c_radio_name
       iv_label         = lv_title
@@ -63906,6 +64017,21 @@ CLASS zcl_abapgit_gui_picklist IMPLEMENTATION.
   ENDMETHOD.
   METHOD is_in_page.
     rv_yes = mv_in_page.
+  ENDMETHOD.
+  METHOD render_search.
+
+    IF iv_title IS NOT INITIAL.
+      rv_html = |<label for="picklist-search">|
+             && escape( val    = iv_title
+                        format = cl_abap_format=>e_html_text )
+             && |</label>|.
+    ENDIF.
+
+    " Without a name the field is not submitted. The filtering is done in JS, see enablePicklistNavigation
+    rv_html = rv_html
+           && |<input type="text" id="picklist-search" placeholder="Search (Ctrl+F)" autocomplete="off">|
+           && |<div id="picklist-no-match" style="display: none">No matches</div>|.
+
   ENDMETHOD.
   METHOD return_state.
     IF mv_in_page = abap_true.
@@ -165173,8 +165299,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-18T14:28:35.550Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-18T14:28:35.550Z`.
+* abapmerge 0.16.10 - 2026-12-18T14:36:16.386Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-18T14:36:16.386Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
