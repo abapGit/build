@@ -39995,7 +39995,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    var action = this.oKeyMap[sKey];' ).
     lo_buf->add( '' ).
     lo_buf->add( '    // add a tooltip/title with the hotkey, currently only sapevents are supported' ).
-    lo_buf->add( '    findSapEventElements(action).forEach(function(elAnchor) {' ).
+    lo_buf->add( '    findHotkeyElements(action).forEach(function(elAnchor) {' ).
     lo_buf->add( '      elAnchor.title = elAnchor.title + " [" + Hotkeys.formatKeyForDisplay(sKey) + "]";' ).
     lo_buf->add( '    });' ).
     lo_buf->add( '' ).
@@ -40032,7 +40032,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '      // getdata the element carries (e.g. "...?key=<repo>").' ).
     lo_buf->add( '      var elSapEvent = findSapEventElement(action);' ).
     lo_buf->add( '      if (elSapEvent) {' ).
-    lo_buf->add( '        clickSapEvent(elSapEvent);' ).
+    lo_buf->add( '        // An action hidden for the selected repository must not run by hotkey either' ).
+    lo_buf->add( '        if (isActionLinkEnabled(elSapEvent)) clickSapEvent(elSapEvent);' ).
     lo_buf->add( '        oEvent.preventDefault();' ).
     lo_buf->add( '        return;' ).
     lo_buf->add( '      }' ).
@@ -40040,6 +40041,16 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    };' ).
     lo_buf->add( '' ).
     lo_buf->add( '  }.bind(this));' ).
+    lo_buf->add( '}' ).
+    lo_buf->add( '' ).
+    lo_buf->add( '// The elements which get the hotkey as tooltip. An action link of the repository' ).
+    lo_buf->add( '// overview acts on the selected repository, so links with the same action in the' ).
+    lo_buf->add( '// table rows (e.g. the branch name) are not what the hotkey triggers.' ).
+    lo_buf->add( 'function findHotkeyElements(action) {' ).
+    lo_buf->add( '  var elements = findSapEventElements(action);' ).
+    lo_buf->add( '  var target   = findSapEventElement(action);' ).
+    lo_buf->add( '  if (!target || !target.classList.contains("action_link")) return elements;' ).
+    lo_buf->add( '  return elements.filter(function(el) { return el.classList.contains("action_link") });' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
     lo_buf->add( 'Hotkeys.prototype.showHotkeys = function() {' ).
@@ -49995,6 +50006,12 @@ CLASS zcl_abapgit_gui_page_repo_over IMPLEMENTATION.
     CREATE OBJECT lo_toolbar_more_sub EXPORTING iv_id = 'toolbar-ovp-more_sub'.
 
     lo_toolbar_more_sub->add(
+      iv_txt      = |Switch Branch|
+      iv_act      = |{ zif_abapgit_definitions=>c_action-git_branch_switch }{ lv_dummy_key_param }|
+      iv_class    = |{ lc_action_class } { lc_online_class }|
+      iv_li_class = |{ lc_action_class }| ).
+
+    lo_toolbar_more_sub->add(
       iv_txt      = |Export by Transport|
       iv_act      = |{ zif_abapgit_definitions=>c_action-zip_export_transport }{ lv_dummy_key_param }|
       iv_class    = |{ lc_action_class } { lc_offline_class }|
@@ -50474,6 +50491,11 @@ CLASS zcl_abapgit_gui_page_repo_over IMPLEMENTATION.
     ls_hotkey_action-description = |Patch My Changes|.
     ls_hotkey_action-action = zif_abapgit_definitions=>c_action-go_patch_me.
     ls_hotkey_action-hotkey = |m|.
+    INSERT ls_hotkey_action INTO TABLE rt_hotkey_actions.
+
+    ls_hotkey_action-description = |Switch Branch|.
+    ls_hotkey_action-action = zif_abapgit_definitions=>c_action-git_branch_switch.
+    ls_hotkey_action-hotkey = |b|.
     INSERT ls_hotkey_action INTO TABLE rt_hotkey_actions.
 
     ls_hotkey_action-description = |Refresh|.
@@ -165151,8 +165173,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-17T01:48:37.102Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-17T01:48:37.102Z`.
+* abapmerge 0.16.10 - 2026-12-18T14:28:35.550Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-18T14:28:35.550Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
