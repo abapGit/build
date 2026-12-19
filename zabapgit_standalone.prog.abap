@@ -34315,6 +34315,21 @@ CLASS kHGwlBBLPuLkmYTcKxvveIQhGnfrcH IMPLEMENTATION.
                            im_sap2  = 'Z1'
                            im_bcp47 = 'z1'
                            iv_text  = 'Customer reserve' ).
+
+    fill_language_mapping( im_sap1  = 'B355'
+                           im_sap2  = '3U'
+                           im_bcp47 = 'ko'
+                           iv_text  = 'Korean' ).
+
+    fill_language_mapping( im_sap1  = 'BD0B'
+                           im_sap2  = 'MK'
+                           im_bcp47 = 'mk'
+                           iv_text  = 'Macedonian' ).
+
+    fill_language_mapping( im_sap1  = 'C01A'
+                           im_sap2  = 'UZ'
+                           im_bcp47 = 'uz'
+                           iv_text  = 'Uzbek' ).
   ENDMETHOD.
 ENDCLASS.
 
@@ -129558,7 +129573,7 @@ CLASS zcl_abapgit_lxe_texts IMPLEMENTATION.
           sapgparam_error = 1                " Error requesting profile parameter
           OTHERS          = 2.
       IF sy-subrc <> 0.
-        zcx_abapgit_exception=>raise( 'Fail to get system SYSTEM_INSTALLED_LANGUAGES' ).
+        zcx_abapgit_exception=>raise( 'Error getting installed languages' ).
       ENDIF.
 
       lt_language_filter = zcl_abapgit_factory=>get_environment( )->get_system_language_filter( ).
@@ -129571,7 +129586,11 @@ CLASS zcl_abapgit_lxe_texts IMPLEMENTATION.
           CONTINUE.
         ENDIF.
 
-        lv_laiso = langu_to_laiso_safe( lv_langu ).
+        TRY.
+            lv_laiso = langu_to_laiso_safe( lv_langu ).
+          CATCH zcx_abapgit_exception.
+            zcx_abapgit_exception=>raise( 'Missing language mapping for "{ lv_langu }". Please open an issue.' ).
+        ENDTRY.
         APPEND lv_laiso TO gt_installed_languages_cache.
       ENDDO.
     ENDIF.
@@ -165255,8 +165274,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-18T22:35:50.650Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-18T22:35:50.650Z`.
+* abapmerge 0.16.10 - 2026-12-19T21:18:06.917Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-19T21:18:06.917Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
