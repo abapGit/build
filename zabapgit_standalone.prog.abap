@@ -1274,6 +1274,76 @@ CLASS zcx_abapgit_cancel IMPLEMENTATION.
   ENDMETHOD.
 ENDCLASS.
 
+CLASS zcx_abapgit_package_missing DEFINITION
+  INHERITING FROM zcx_abapgit_exception
+  FINAL
+  CREATE PUBLIC.
+
+  PUBLIC SECTION.
+
+    METHODS constructor
+      IMPORTING
+        !textid     LIKE if_t100_message=>t100key OPTIONAL
+        !previous   LIKE previous OPTIONAL
+        !log        TYPE REF TO zif_abapgit_log OPTIONAL
+        !msgv1      TYPE symsgv OPTIONAL
+        !msgv2      TYPE symsgv OPTIONAL
+        !msgv3      TYPE symsgv OPTIONAL
+        !msgv4      TYPE symsgv OPTIONAL
+        !longtext   TYPE csequence OPTIONAL
+        !iv_package TYPE devclass OPTIONAL.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+CLASS zcx_abapgit_package_missing IMPLEMENTATION.
+  METHOD constructor ##ADT_SUPPRESS_GENERATION.
+
+    DATA ls_textid   TYPE scx_t100key.
+    DATA lv_msgv1    TYPE symsgv.
+    DATA lv_msgv2    TYPE symsgv.
+    DATA lv_msgv3    TYPE symsgv.
+    DATA lv_msgv4    TYPE symsgv.
+    DATA lv_longtext TYPE string.
+
+    ls_textid   = textid.
+    lv_msgv1    = msgv1.
+    lv_msgv2    = msgv2.
+    lv_msgv3    = msgv3.
+    lv_msgv4    = msgv4.
+    lv_longtext = longtext.
+
+    IF ls_textid IS INITIAL.
+      cl_message_helper=>set_msg_vars_for_clike(
+        |Package { iv_package } does not exist and there's no package included in the repository| ).
+      ls_textid-msgid = sy-msgid.
+      ls_textid-msgno = sy-msgno.
+      ls_textid-attr1 = 'MSGV1'.
+      ls_textid-attr2 = 'MSGV2'.
+      ls_textid-attr3 = 'MSGV3'.
+      ls_textid-attr4 = 'MSGV4'.
+      lv_msgv1 = sy-msgv1.
+      lv_msgv2 = sy-msgv2.
+      lv_msgv3 = sy-msgv3.
+      lv_msgv4 = sy-msgv4.
+    ENDIF.
+
+    IF lv_longtext IS INITIAL.
+      lv_longtext = 'Either select an existing package, create a new one, or add a package to the repository'.
+    ENDIF.
+
+    super->constructor(
+      textid   = ls_textid
+      previous = previous
+      log      = log
+      msgv1    = lv_msgv1
+      msgv2    = lv_msgv2
+      msgv3    = lv_msgv3
+      msgv4    = lv_msgv4
+      longtext = lv_longtext ).
+
+  ENDMETHOD.
+ENDCLASS.
+
 CLASS zcx_abapgit_not_found DEFINITION
   INHERITING FROM cx_static_check
   FINAL
@@ -28323,6 +28393,12 @@ CLASS zcl_abapgit_gui_page_addonline DEFINITION
       RAISING
         zcx_abapgit_exception.
 
+    METHODS open_create_package
+      RETURNING
+        VALUE(rs_handled) TYPE zif_abapgit_gui_event_handler=>ty_handling_result
+      RAISING
+        zcx_abapgit_exception.
+
 ENDCLASS.
 CLASS zcl_abapgit_gui_page_cr_repo DEFINITION
   INHERITING FROM zcl_abapgit_gui_component
@@ -31348,6 +31424,7 @@ CLASS zcl_abapgit_services_repo DEFINITION
     CLASS-METHODS init_empty_remote
       IMPORTING
         !iv_url         TYPE string
+        !iv_package     TYPE devclass
       CHANGING
         !cv_branch_name TYPE string
       RAISING
@@ -44490,10 +44567,10 @@ CLASS zcl_abapgit_services_repo IMPLEMENTATION.
         WITH KEY file
         COMPONENTS filename = zcl_abapgit_filename_logic=>c_package_file.
       IF sy-subrc <> 0.
-        " If not, give error
-        zcx_abapgit_exception=>raise(
-          iv_text     = |Package { iv_package } does not exist and there's no package included in the repository|
-          iv_longtext = 'Either select an existing package, create a new one, or add a package to the repository' ).
+        " If not, give error (caller can offer to create the package)
+        RAISE EXCEPTION TYPE zcx_abapgit_package_missing
+          EXPORTING
+            iv_package = iv_package.
       ENDIF.
     ENDIF.
 
@@ -44631,6 +44708,7 @@ CLASS zcl_abapgit_services_repo IMPLEMENTATION.
     init_empty_remote(
       EXPORTING
         iv_url         = is_repo_params-url
+        iv_package     = is_repo_params-package
       CHANGING
         cv_branch_name = lv_branch_name ).
 
@@ -44743,6 +44821,11 @@ CLASS zcl_abapgit_services_repo IMPLEMENTATION.
     IF is_remote_empty( iv_url ) = abap_false.
       RETURN.
     ENDIF.
+
+    " An empty remote cannot contain a package, fail before pushing an initial commit
+    check_package_exists(
+      iv_package = iv_package
+      it_remote  = lt_files ).
 
     IF cv_branch_name IS INITIAL.
       cv_branch_name = zif_abapgit_git_definitions=>c_git_branch-main.
@@ -57436,6 +57519,15 @@ CLASS zcl_abapgit_gui_page_addonline IMPLEMENTATION.
       iv_action      = zif_abapgit_definitions=>c_action-go_back ).
 
   ENDMETHOD.
+  METHOD open_create_package.
+
+    rs_handled-page  = zcl_abapgit_gui_page_cpackage=>create(
+      iv_name         = |{ mo_form_data->get( c_id-package ) }|
+      io_caller_form  = mo_form_data
+      iv_caller_field = c_id-package ).
+    rs_handled-state = zcl_abapgit_gui=>c_event_state-new_page.
+
+  ENDMETHOD.
   METHOD validate_form.
 
     DATA:
@@ -57496,6 +57588,7 @@ CLASS zcl_abapgit_gui_page_addonline IMPLEMENTATION.
     DATA ls_repo_params TYPE zif_abapgit_services_repo=>ty_repo_params.
     DATA li_new_repo    TYPE REF TO zif_abapgit_repo.
     DATA lv_package     TYPE devclass.
+    DATA lx_missing     TYPE REF TO zcx_abapgit_package_missing.
 
     mo_form_data = mo_form_util->normalize( ii_event->form_data( ) ).
 
@@ -57506,11 +57599,7 @@ CLASS zcl_abapgit_gui_page_addonline IMPLEMENTATION.
             AND zcl_abapgit_factory=>get_sap_package( lv_package )->exists( ) = abap_true.
           zcx_abapgit_exception=>raise( |Package { lv_package } already exists| ).
         ENDIF.
-        rs_handled-page  = zcl_abapgit_gui_page_cpackage=>create(
-          iv_name         = lv_package
-          io_caller_form  = mo_form_data
-          iv_caller_field = c_id-package ).
-        rs_handled-state = zcl_abapgit_gui=>c_event_state-new_page.
+        rs_handled = open_create_package( ).
 
       WHEN c_event-create_repo.
 
@@ -57548,9 +57637,15 @@ CLASS zcl_abapgit_gui_page_addonline IMPLEMENTATION.
 
         IF mo_validation_log->is_empty( ) = abap_true.
           mo_form_data->to_abap( CHANGING cs_container = ls_repo_params ).
-          li_new_repo = zcl_abapgit_services_repo=>new_online( ls_repo_params ).
-          rs_handled-page  = zcl_abapgit_gui_page_repo_view=>create( li_new_repo->get_key( ) ).
-          rs_handled-state = zcl_abapgit_gui=>c_event_state-new_page_replacing.
+          TRY.
+              li_new_repo = zcl_abapgit_services_repo=>new_online( ls_repo_params ).
+              rs_handled-page  = zcl_abapgit_gui_page_repo_view=>create( li_new_repo->get_key( ) ).
+              rs_handled-state = zcl_abapgit_gui=>c_event_state-new_page_replacing.
+            CATCH zcx_abapgit_package_missing INTO lx_missing.
+              " Let the user create the package, then return to this form
+              MESSAGE lx_missing TYPE 'S' DISPLAY LIKE 'E'.
+              rs_handled = open_create_package( ).
+          ENDTRY.
         ELSE.
           rs_handled-state = zcl_abapgit_gui=>c_event_state-re_render. " Display errors
         ENDIF.
@@ -165240,8 +165335,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-20T23:38:44.785Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-20T23:38:44.785Z`.
+* abapmerge 0.16.10 - 2026-12-20T23:40:34.770Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-20T23:40:34.770Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
