@@ -136739,8 +136739,9 @@ CLASS ZCL_ABAPGIT_OO_BASE IMPLEMENTATION.
     ASSERT 0 = 1. "Subclass responsibility
   ENDMETHOD.
   METHOD zif_abapgit_oo_object_fnc~read_superclass.
-    SELECT SINGLE refclsname FROM vseoextend INTO rv_superclass
-      WHERE clsname = iv_classname.
+    SELECT SINGLE refclsname FROM seometarel INTO rv_superclass
+      WHERE clsname = iv_classname
+        AND reltype = '2'.
   ENDMETHOD.
   METHOD zif_abapgit_oo_object_fnc~read_text_pool.
     ASSERT 0 = 1. "Subclass responsibility
@@ -165274,8 +165275,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-19T21:18:06.917Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-19T21:18:06.917Z`.
+* abapmerge 0.16.10 - 2026-12-20T23:29:04.035Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-20T23:29:04.035Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
