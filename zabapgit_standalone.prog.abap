@@ -19582,7 +19582,6 @@ CLASS zcl_abapgit_object_sktd DEFINITION
 
     DATA mr_data TYPE REF TO data .
     DATA mv_object_key TYPE seu_objkey .
-    DATA mi_persistence TYPE REF TO if_wb_object_persist .
     DATA mi_wb_object_operator TYPE REF TO object .
 
     METHODS clear_fields
@@ -98961,7 +98960,6 @@ CLASS zcl_abapgit_object_sktd IMPLEMENTATION.
 
     TRY.
         CREATE DATA mr_data TYPE ('CL_KTD_OBJECT_DATA=>TY_KTD_DATA').
-        CREATE OBJECT mi_persistence TYPE ('CL_KTD_OBJECT_PERSIST').
 
       CATCH cx_sy_create_error.
         RAISE EXCEPTION TYPE zcx_abapgit_type_not_supported EXPORTING obj_type = is_item-obj_type.
@@ -98976,6 +98974,7 @@ CLASS zcl_abapgit_object_sktd IMPLEMENTATION.
 
     IF mi_wb_object_operator IS BOUND.
       ri_wb_object_operator = mi_wb_object_operator.
+      RETURN.
     ENDIF.
 
     ls_object_type-objtype_tr = 'SKTD'.
@@ -99110,29 +99109,16 @@ CLASS zcl_abapgit_object_sktd IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_object~exists.
 
-    TRY.
-        mi_persistence->get(
-          p_object_key           = mv_object_key
-          p_version              = 'A'
-          p_existence_check_only = abap_true ).
-        rv_bool = abap_true.
+    DATA lv_name TYPE c LENGTH 30.
 
-      CATCH cx_swb_exception.
+    TRY.
+        SELECT SINGLE name FROM ('KTD_W_HEADER') INTO lv_name
+          WHERE name = ms_item-obj_name
+            AND version IN ('A', 'I').
+        rv_bool = boolc( sy-subrc = 0 ).
+      CATCH cx_sy_dynamic_osql_semantics.
         rv_bool = abap_false.
     ENDTRY.
-
-    IF rv_bool = abap_false.
-      TRY.
-          mi_persistence->get(
-            p_object_key           = mv_object_key
-            p_version              = 'I'
-            p_existence_check_only = abap_true ).
-          rv_bool = abap_true.
-
-        CATCH cx_swb_exception.
-          rv_bool = abap_false.
-      ENDTRY.
-    ENDIF.
 
   ENDMETHOD.
   METHOD zif_abapgit_object~get_comparator.
@@ -165275,8 +165261,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-20T23:29:04.035Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-20T23:29:04.035Z`.
+* abapmerge 0.16.10 - 2026-12-20T23:30:24.279Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-20T23:30:24.279Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
