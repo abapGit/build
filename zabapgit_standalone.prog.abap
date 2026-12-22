@@ -15767,6 +15767,8 @@ CLASS zcl_abapgit_object_aplo DEFINITION
 
     METHODS zif_abapgit_object~changed_by
         REDEFINITION .
+    METHODS zif_abapgit_object~get_deserialize_steps
+        REDEFINITION .
   PROTECTED SECTION.
   PRIVATE SECTION.
 
@@ -122485,6 +122487,7 @@ CLASS zcl_abapgit_object_ddlx IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_object~get_deserialize_steps.
     APPEND zif_abapgit_object=>gc_step_id-abap TO rt_steps.
+    APPEND zif_abapgit_object=>gc_step_id-lxe TO rt_steps.
   ENDMETHOD.
   METHOD zif_abapgit_object~get_metadata.
     rs_metadata = get_metadata( ).
@@ -129992,8 +129995,12 @@ CLASS zcl_abapgit_lxe_texts IMPLEMENTATION.
   METHOD write_lxe_object_text_pair.
 
     DATA:
-      lv_status TYPE lxestatprc,
-      lv_error  TYPE lxestring.
+      lv_status     TYPE lxestatprc,
+      lv_error      TYPE lxestring,
+      lt_text_pairs LIKE it_pcx_s1.
+
+    " LXE sorts the table for some types (TLGS), but importing parameters are write-protected
+    lt_text_pairs = it_pcx_s1.
 
     TRY.
         CALL FUNCTION 'LXE_OBJ_TEXT_PAIR_WRITE'
@@ -130007,7 +130014,7 @@ CLASS zcl_abapgit_lxe_texts IMPLEMENTATION.
             pstatus   = lv_status
             err_msg   = lv_error  " doesn't exist in NW <= 750
           TABLES
-            lt_pcx_s1 = it_pcx_s1.
+            lt_pcx_s1 = lt_text_pairs.
         IF lv_error IS NOT INITIAL.
           zcx_abapgit_exception=>raise( lv_error ).
         ENDIF.
@@ -130024,7 +130031,7 @@ CLASS zcl_abapgit_lxe_texts IMPLEMENTATION.
           IMPORTING
             pstatus   = lv_status
           TABLES
-            lt_pcx_s1 = it_pcx_s1.
+            lt_pcx_s1 = lt_text_pairs.
 
     ENDTRY.
 
@@ -144770,6 +144777,7 @@ CLASS zcl_abapgit_object_sajt IMPLEMENTATION.
 
   METHOD zif_abapgit_object~get_deserialize_steps.
     APPEND zif_abapgit_object=>gc_step_id-late TO rt_steps.
+    APPEND zif_abapgit_object=>gc_step_id-lxe TO rt_steps.
   ENDMETHOD.
 ENDCLASS.
 
@@ -144795,6 +144803,7 @@ CLASS ZCL_ABAPGIT_OBJECT_SAJC IMPLEMENTATION.
 
   METHOD zif_abapgit_object~get_deserialize_steps.
     APPEND zif_abapgit_object=>gc_step_id-late TO rt_steps.
+    APPEND zif_abapgit_object=>gc_step_id-lxe TO rt_steps.
   ENDMETHOD.
 ENDCLASS.
 
@@ -146130,6 +146139,10 @@ ENDCLASS.
 CLASS ZCL_ABAPGIT_OBJECT_APLO IMPLEMENTATION.
   METHOD zif_abapgit_object~changed_by.
     CLEAR rv_user.
+  ENDMETHOD.
+  METHOD zif_abapgit_object~get_deserialize_steps.
+    APPEND zif_abapgit_object=>gc_step_id-abap TO rt_steps.
+    APPEND zif_abapgit_object=>gc_step_id-lxe TO rt_steps.
   ENDMETHOD.
 ENDCLASS.
 
@@ -165335,8 +165348,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-20T23:40:34.770Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-20T23:40:34.770Z`.
+* abapmerge 0.16.10 - 2026-12-22T23:53:56.581Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-22T23:53:56.581Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
