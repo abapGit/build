@@ -37737,21 +37737,13 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
 ****************************************************
 * abapmerge Pragma [include] - ZABAPGIT_JS_COMMON.W3MI.DATA.JS
 ****************************************************
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * abapGit JavaScript Function Library' ).
-    lo_buf->add( ' **********************************************************/' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Where used in ABAP / ESLint hints' ).
-    lo_buf->add( ' **********************************************************' ).
-    lo_buf->add( ' *' ).
-    lo_buf->add( ' *  "--" is the ABAP caller' ).
-    lo_buf->add( ' *' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// abapGit JavaScript library' ).
+    lo_buf->add( '//' ).
+    lo_buf->add( '// The "exported" directives below tell ESLint which functions are called from' ).
+    lo_buf->add( '// ABAP. "--" names the ABAP caller.' ).
     lo_buf->add( '' ).
     lo_buf->add( '/* exported confirmInitialized' ).
-    lo_buf->add( '   -- zcl_abapgit_gui_page->zif_abapgit_gui_renderable~render,' ).
-    lo_buf->add( '      which also renders the js-error-banner it hides */' ).
+    lo_buf->add( '   -- zcl_abapgit_gui_page->zif_abapgit_gui_renderable~render */' ).
     lo_buf->add( '' ).
     lo_buf->add( '/* exported setEnvironment' ).
     lo_buf->add( '   -- zcl_abapgit_gui_page->render_environment */' ).
@@ -37765,20 +37757,17 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '   -- zcl_abapgit_gui_page->render_link_hints */' ).
     lo_buf->add( '' ).
     lo_buf->add( '/* exported enumerateUiActions' ).
-    lo_buf->add( '   -- zcl_abapgit_gui_page->render_command_palettes,' ).
-    lo_buf->add( '      as new CommandPalette( enumerateUiActions ) */' ).
+    lo_buf->add( '   -- zcl_abapgit_gui_page->render_command_palettes */' ).
     lo_buf->add( '' ).
     lo_buf->add( '/* exported createRepoCatalogEnumerator' ).
-    lo_buf->add( '   -- zcl_abapgit_gui_chunk_lib->render_repo_palette,' ).
-    lo_buf->add( '      as new CommandPalette( createRepoCatalogEnumerator ) */' ).
+    lo_buf->add( '   -- zcl_abapgit_gui_chunk_lib->render_repo_palette */' ).
     lo_buf->add( '' ).
     lo_buf->add( '/* exported submitFormById' ).
     lo_buf->add( '   -- zcl_abapgit_gui_page_db_entry->build_toolbar' ).
     lo_buf->add( '   -- zcl_abapgit_gui_page_merge_res (three call sites) */' ).
     lo_buf->add( '' ).
     lo_buf->add( '/* exported restoreScrollPosition, addMarginBottom, enumerateJumpAllFiles' ).
-    lo_buf->add( '   -- zcl_abapgit_gui_page_diff_base->render_scripts,' ).
-    lo_buf->add( '      which also does new CommandPalette( enumerateJumpAllFiles ) */' ).
+    lo_buf->add( '   -- zcl_abapgit_gui_page_diff_base->render_scripts */' ).
     lo_buf->add( '' ).
     lo_buf->add( '/* exported rememberScrollPosition' ).
     lo_buf->add( '   -- zcl_abapgit_gui_page_repo_over, zcl_abapgit_gui_page_repo_view,' ).
@@ -37799,22 +37788,18 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '/* exported perfOut, perfLog, perfClear' ).
     lo_buf->add( '    -- not called from ABAP, for frontend debugging */' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/* Constructors instantiated from ABAP. These need no "exported"' ).
-    lo_buf->add( '   directive - the XxxHelper.prototype assignments further down already' ).
-    lo_buf->add( '   count as a use - but they belong in the where-used list:' ).
+    lo_buf->add( '/* Constructors called from ABAP. They need no "exported" directive, their' ).
+    lo_buf->add( '   prototype assignments count as a use.' ).
     lo_buf->add( '' ).
     lo_buf->add( '     new RepoOverViewHelper   zcl_abapgit_gui_page_repo_over->render_scripts' ).
     lo_buf->add( '     new StageHelper          zcl_abapgit_gui_page_stage->render_scripts' ).
     lo_buf->add( '     new DiffHelper           zcl_abapgit_gui_page_diff_base->render_scripts' ).
     lo_buf->add( '     new DiffColumnSelection  zcl_abapgit_gui_page_diff_base->render_scripts' ).
-    lo_buf->add( '     new CommandPalette       see enumerateUiActions / createRepoCatalogEnumerator /' ).
-    lo_buf->add( '                              enumerateJumpAllFiles above                            */' ).
+    lo_buf->add( '     new CommandPalette       with one of the three enumerators above */' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Polyfills' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Polyfills (from MDN) ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Bind polyfill (for IE7), taken from https://developer.mozilla.org/' ).
+    lo_buf->add( '// For IE7' ).
     lo_buf->add( 'if (!Function.prototype.bind) {' ).
     lo_buf->add( '  Function.prototype.bind = function(oThis) {' ).
     lo_buf->add( '    if (typeof this !== "function") {' ).
@@ -37840,7 +37825,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  };' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// String includes polyfill, taken from https://developer.mozilla.org' ).
     lo_buf->add( 'if (!String.prototype.includes) {' ).
     lo_buf->add( '  String.prototype.includes = function(search, start) {' ).
     lo_buf->add( '    "use strict";' ).
@@ -37856,7 +37840,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  };' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// String startsWith polyfill, taken from https://developer.mozilla.org' ).
     lo_buf->add( 'if (!String.prototype.startsWith) {' ).
     lo_buf->add( '  Object.defineProperty(String.prototype, "startsWith", {' ).
     lo_buf->add( '    value: function(search, pos) {' ).
@@ -37867,45 +37850,31 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  });' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// forEach polyfill, taken from https://developer.mozilla.org' ).
-    lo_buf->add( '// used for querySelectorAll results' ).
+    lo_buf->add( '// For querySelectorAll results' ).
     lo_buf->add( 'if (window.NodeList && !NodeList.prototype.forEach) {' ).
     lo_buf->add( '  NodeList.prototype.forEach = Array.prototype.forEach;' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Environment' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Environment ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// What kind of GUI is abapGit displayed in? None of this changes while a page' ).
-    lo_buf->add( '// is up, so every fact is established once and read from here afterwards.' ).
-    lo_buf->add( '//' ).
-    lo_buf->add( '// The backend seeds what it knows from SAP''s own APIs: render_environment is' ).
-    lo_buf->add( '// the first thing zcl_abapgit_gui_page->scripts writes, so these values are in' ).
-    lo_buf->add( '// place before any other script on the page runs. Everything a browser can' ).
-    lo_buf->add( '// establish for itself is probed here instead of being asked for.' ).
+    lo_buf->add( '// The GUI abapGit runs in. It cannot change while a page is shown. The backend' ).
+    lo_buf->add( '// sets what SAP knows (setEnvironment runs before any other page script), the' ).
+    lo_buf->add( '// rest is probed in the browser.' ).
     lo_buf->add( 'var gEnv = {' ).
-    lo_buf->add( '  // Seeded by the backend (setEnvironment)' ).
     lo_buf->add( '  isWebGui          : false, // SAP GUI for HTML' ).
-    lo_buf->add( '  isSapGuiForWindows: false, // neither of the two: SAP GUI for Java' ).
+    lo_buf->add( '  isSapGuiForWindows: false, // both false: SAP GUI for Java' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Derived from the facts above in setEnvironment: the browser control SAP GUI' ).
-    lo_buf->add( '  // for Windows embeds, "Edge" (Chromium) or "IE". Empty on the other GUIs,' ).
-    lo_buf->add( '  // which embed none: the HTML GUI runs in the browser of the user, whose user' ).
-    lo_buf->add( '  // agent describes no browser control at all.' ).
+    lo_buf->add( '  // "Edge" or "IE" on SAP GUI for Windows. Empty elsewhere: the HTML GUI runs' ).
+    lo_buf->add( '  // in the user''s own browser, and its user agent says nothing about SAP GUI.' ).
     lo_buf->add( '  browserControl: "",' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Probed: the page runs on the IE engine, as the IE control does, whatever' ).
-    lo_buf->add( '  // the GUI. document.documentMode exists in no other browser.' ).
+    lo_buf->add( '  // documentMode exists only in IE, whatever the GUI' ).
     lo_buf->add( '  isInternetExplorer: !!document.documentMode,' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Probed on first use by getSapeventPrefix, see there' ).
-    lo_buf->add( '  sapeventPrefix: undefined' ).
+    lo_buf->add( '  sapeventPrefix: undefined // set on first use by getSapeventPrefix' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Every fact seeded here has to be declared in gEnv above. An unknown key' ).
-    lo_buf->add( '// would otherwise be added silently while the one it was meant to set keeps' ).
-    lo_buf->add( '// its default - putting back, unnoticed, the guesswork this replaces.' ).
+    lo_buf->add( '// Keys missing in gEnv are logged and ignored, so a typo does not go unnoticed.' ).
     lo_buf->add( 'function setEnvironment(env) {' ).
     lo_buf->add( '  for (var key in env) {' ).
     lo_buf->add( '    if (Object.prototype.hasOwnProperty.call(gEnv, key)) {' ).
@@ -37922,20 +37891,16 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return /Edg/.test(window.navigator.userAgent) ? "Edge" : "IE";' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// The prefix a sapevent URL needs for the browser control in use. Probed from' ).
-    lo_buf->add( '// the links the backend rendered, because the user agent does not distinguish' ).
-    lo_buf->add( '// the control versions - and kept, because the control cannot change under a' ).
-    lo_buf->add( '// page that is already displayed. Not probed up front: common.js runs before' ).
-    lo_buf->add( '// the page body, and with it these links, is there.' ).
+    lo_buf->add( '// The sapevent URL prefix of the browser control. The user agent does not tell' ).
+    lo_buf->add( '// the control versions apart, so read it from the rendered links. Lazy, because' ).
+    lo_buf->add( '// common.js runs before the page body exists.' ).
     lo_buf->add( 'function getSapeventPrefix() {' ).
     lo_buf->add( '  if (gEnv.sapeventPrefix === undefined) {' ).
-    lo_buf->add( '    // Depending on the used browser control and its version, different URL schemes' ).
-    lo_buf->add( '    // are used which we distinguish here' ).
     lo_buf->add( '    if (document.querySelector(''a[href*="file:///SAPEVENT:"]'')) {' ).
-    lo_buf->add( '      // Prefix for old (SAPGUI <= 8.00 PL3) chromium based browser control' ).
+    lo_buf->add( '      // Edge control up to SAP GUI 8.00 PL3' ).
     lo_buf->add( '      gEnv.sapeventPrefix = "file:///";' ).
     lo_buf->add( '    } else if (document.querySelector(''a[href^="sap-cust"]'')) {' ).
-    lo_buf->add( '      // Prefix for new (SAPGUI >= 8.00 PL3 Hotfix 1) chromium based browser control' ).
+    lo_buf->add( '      // Edge control from SAP GUI 8.00 PL3 Hotfix 1' ).
     lo_buf->add( '      gEnv.sapeventPrefix = "sap-cust://sap-place-holder/";' ).
     lo_buf->add( '    } else {' ).
     lo_buf->add( '      gEnv.sapeventPrefix = ""; // No prefix for old IE control' ).
@@ -37944,30 +37909,25 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return gEnv.sapeventPrefix;' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Common functions' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Common functions ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Show a filter or menu icon as on (blue) or off (grey)' ).
+    lo_buf->add( '// Show an icon as on (blue) or off (grey)' ).
     lo_buf->add( 'function setIconActive(icon, isActive) {' ).
     lo_buf->add( '  icon.classList.remove(isActive ? "grey" : "blue");' ).
     lo_buf->add( '  icon.classList.add(isActive ? "blue" : "grey");' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Output text to the debug div' ).
     lo_buf->add( 'function debugOutput(text, dstID) {' ).
     lo_buf->add( '  var stdout    = document.getElementById(dstID || "debug-output");' ).
     lo_buf->add( '  var paragraph = document.createElement("div");' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // text is trusted, server-generated debug markup (e.g. the Debug Info table),' ).
-    lo_buf->add( '  // so render it as HTML rather than escaping it' ).
+    lo_buf->add( '  // Trusted HTML from the backend (Debug Info page)' ).
     lo_buf->add( '  paragraph.innerHTML = text;' ).
     lo_buf->add( '  stdout.appendChild(paragraph);' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Debug Info rows telling whether browser storage works in this control, followed by the' ).
-    lo_buf->add( '// stored entries as key, size and a value preview (values can be long, e.g. stage state).' ).
-    lo_buf->add( '// The write test removes its probe again, so the check leaves no data behind.' ).
+    lo_buf->add( '// Debug Info: does browser storage work, and what is stored. The write test' ).
+    lo_buf->add( '// removes its probe again.' ).
     lo_buf->add( 'function describeBrowserStorage() {' ).
     lo_buf->add( '  var probeKey   = "abapGitStorageProbe";' ).
     lo_buf->add( '  var previewLen = 200;' ).
@@ -38013,26 +37973,20 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return html;' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Set to true right before we navigate via a sapevent (form submit or a' ).
-    lo_buf->add( '// programmatic Back-element click), so the browser-back trap' ).
-    lo_buf->add( '// (redirectBrowserBackToSapEvent) can tell a self-initiated navigation from a' ).
-    lo_buf->add( '// genuine user Back press. See that function for details.' ).
+    lo_buf->add( '// Set right before our own sapevent navigation, so the browser-back trap' ).
+    lo_buf->add( '// (redirectBrowserBackToSapEvent) ignores the popstate it causes.' ).
     lo_buf->add( 'var gSapeventNavPending = false;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Encode a sapevent action for the ITS "PARAMS=" slot. PARAMS carries the whole' ).
-    lo_buf->add( '// action including its own query string, so characters that would terminate the' ).
-    lo_buf->add( '// value inside the enclosing URL have to be escaped (ITS decodes the parameter' ).
-    lo_buf->add( '// again before handing it to the control). "?" and "=" are deliberately left' ).
-    lo_buf->add( '// alone so single-parameter actions keep producing the exact URL they did' ).
-    lo_buf->add( '// before.' ).
+    lo_buf->add( '// Encode an action for the ITS "PARAMS=" value. Escape what would end the value' ).
+    lo_buf->add( '// in the outer URL; ITS decodes it again. "?" and "=" stay, so actions with one' ).
+    lo_buf->add( '// parameter keep their URL.' ).
     lo_buf->add( 'function encodeItsParams(action) {' ).
     lo_buf->add( '  return action.replace(/[%&#+]/g, function(character) {' ).
     lo_buf->add( '    return "%" + character.charCodeAt(0).toString(16).toUpperCase();' ).
     lo_buf->add( '  });' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Append params to a sapevent action as a query string, the way a GET form' ).
-    lo_buf->add( '// submit would have appended them to the action URL' ).
+    lo_buf->add( '// Append params as a query string, as a GET submit would' ).
     lo_buf->add( 'function appendParamsToAction(action, params) {' ).
     lo_buf->add( '  var pairs = [];' ).
     lo_buf->add( '  for (var key in params) {' ).
@@ -38042,18 +37996,13 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return action + (action.indexOf("?") === -1 ? "?" : "&") + pairs.join("&");' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Use a supplied form, a pre-created form or create a hidden form' ).
-    lo_buf->add( '// and submit with sapevent' ).
+    lo_buf->add( '// Submit a sapevent with the given form, the page''s global form or a new one' ).
     lo_buf->add( 'function submitSapeventForm(params, action, method, form) {' ).
-    lo_buf->add( '' ).
     lo_buf->add( '  var isSuppliedForm = Boolean(form);' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // A GET submit replaces the action URL''s query string with the form fields.' ).
-    lo_buf->add( '  // On WebGUI that would wipe the ITS routing parameters the wired-up form' ).
-    lo_buf->add( '  // action carries (~control / ~event / PARAMS), so the request no longer' ).
-    lo_buf->add( '  // routes as a sapevent. Carry the params in the action instead and post: the' ).
-    lo_buf->add( '  // desktop controls end up navigating to exactly the sapevent URL a GET submit' ).
-    lo_buf->add( '  // produced, and WebGUI keeps its routing parameters intact.' ).
+    lo_buf->add( '  // A GET submit replaces the query string of the action, and with it the ITS' ).
+    lo_buf->add( '  // routing on WebGUI. Put the params into the action and POST instead: the' ).
+    lo_buf->add( '  // desktop controls get the same URL as with GET.' ).
     lo_buf->add( '  if (method && method.toLowerCase() === "get") {' ).
     lo_buf->add( '    action = appendParamsToAction(action, params);' ).
     lo_buf->add( '    params = null;' ).
@@ -38063,22 +38012,18 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  var isGlobalForm = false;' ).
     lo_buf->add( '' ).
     lo_buf->add( '  if (!form) {' ).
-    lo_buf->add( '    // Reuse the page-global, server-rendered form. On WebGUI a sapevent only' ).
-    lo_buf->add( '    // routes through a form ITS wired up while rendering the page; a form' ).
-    lo_buf->add( '    // created here is not wired and the raw "sapevent:" scheme is rejected.' ).
-    lo_buf->add( '    // The global form is harmless on the desktop control, where its action is' ).
-    lo_buf->add( '    // overwritten below.' ).
+    lo_buf->add( '    // On WebGUI a sapevent only routes through a form ITS wired up while' ).
+    lo_buf->add( '    // rendering the page. A form created here would not work.' ).
     lo_buf->add( '    form = document.getElementById("global_sapevent_form");' ).
     lo_buf->add( '    isGlobalForm = Boolean(form);' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '  if (!form) {' ).
-    lo_buf->add( '    // Fallback for a page not rendered through the standard scaffold' ).
+    lo_buf->add( '    // A page without the global form' ).
     lo_buf->add( '    form = document.createElement("form");' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // The global form is shared across submits; drop fields a previous submit' ).
-    lo_buf->add( '  // appended so stale values do not accumulate (matters for actions that do' ).
-    lo_buf->add( '  // not navigate away, e.g. filtering or clipboard yank).' ).
+    lo_buf->add( '  // Drop the fields of an earlier submit that did not leave the page' ).
+    lo_buf->add( '  // (e.g. filter, clipboard yank)' ).
     lo_buf->add( '  if (isGlobalForm) {' ).
     lo_buf->add( '    var priorFields = form.querySelectorAll("input[data-sapevent-field]");' ).
     lo_buf->add( '    for (var p = 0; p < priorFields.length; p++) {' ).
@@ -38089,15 +38034,9 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  form.setAttribute("method", method || "post");' ).
     lo_buf->add( '  var form_action = form.getAttribute("action");' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // SAP GUI for HTML: ITS wires the sapevent routing into the form while it' ).
-    lo_buf->add( '  // renders the page. Depending on the release (and on the form) it ends up' ).
-    lo_buf->add( '  // either in hidden fields, leaving a dummy action behind, or in the action:' ).
+    lo_buf->add( '  // WebGUI: ITS puts the routing either into hidden fields or into the action:' ).
     lo_buf->add( '  // ~control=116&~event=OnSAPEvent&ALINK=1&frameName=&PARAMS=stage_commit' ).
-    lo_buf->add( '  // The event to raise sits in PARAMS, the rest of the routing has to be kept' ).
-    lo_buf->add( '  // exactly as ITS set it up.' ).
-    lo_buf->add( '  //' ).
-    lo_buf->add( '  // Nothing wires up a form anywhere else, so outside the HTML GUI there is' ).
-    lo_buf->add( '  // nothing to look for.' ).
+    lo_buf->add( '  // Only PARAMS (the event) is changed, the rest must stay as ITS set it.' ).
     lo_buf->add( '  var itsParams = [];' ).
     lo_buf->add( '  var originalItsParams = [];' ).
     lo_buf->add( '  var isItsForm = false;' ).
@@ -38109,16 +38048,14 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
     lo_buf->add( '  if (itsParams.length > 0) {' ).
-    lo_buf->add( '    // A form can carry several of them, one per element ITS wired up (e.g. the' ).
-    lo_buf->add( '    // form itself plus its hidden submit button), so set all of them - a' ).
-    lo_buf->add( '    // request with conflicting PARAMS would raise whichever event ITS picks.' ).
-    lo_buf->add( '    // No escaping here, unlike the action below: the browser encodes the value' ).
+    lo_buf->add( '    // Set all of them (e.g. form and hidden submit button), or ITS may pick' ).
+    lo_buf->add( '    // the wrong event. No escaping: the browser encodes field values.' ).
     lo_buf->add( '    for (i = 0; i < itsParams.length; i++) {' ).
     lo_buf->add( '      originalItsParams.push(itsParams[i].value);' ).
     lo_buf->add( '      itsParams[i].value = action;' ).
     lo_buf->add( '    }' ).
     lo_buf->add( '  } else if (isItsForm) {' ).
-    lo_buf->add( '    // The other ITS variant: no PARAMS fields, the routing sits in the action' ).
+    lo_buf->add( '    // Routing in the action' ).
     lo_buf->add( '    form.setAttribute("action", form_action.replace(/PARAMS=.*$/, "PARAMS=" + encodeItsParams(action)));' ).
     lo_buf->add( '  } else if (/sapevent/i.test(action)) {' ).
     lo_buf->add( '    form.setAttribute("action", action);' ).
@@ -38135,8 +38072,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    form.appendChild(hiddenField);' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // getElementById, not a selector: a generated form id carries a timestamp' ).
-    lo_buf->add( '  // and its dot would have to be escaped in a selector' ).
+    lo_buf->add( '  // Not querySelector: generated form ids contain a dot' ).
     lo_buf->add( '  var formExistsInDOM = form.id && Boolean(document.getElementById(form.id));' ).
     lo_buf->add( '' ).
     lo_buf->add( '  if (!formExistsInDOM) {' ).
@@ -38144,10 +38080,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
     lo_buf->add( '  if (isItsForm) {' ).
-    lo_buf->add( '    // ITS replaces submit() and collects the fields of the form itself, reading' ).
-    lo_buf->add( '    // the value of every entry of form.elements. A fieldset is part of that' ).
-    lo_buf->add( '    // collection but has no value, so the collection dies on any dialog using' ).
-    lo_buf->add( '    // field groups. Hand out an empty value for those to keep it going.' ).
+    lo_buf->add( '    // ITS reads the value of every form element on submit and fails on' ).
+    lo_buf->add( '    // elements without one, such as fieldsets' ).
     lo_buf->add( '    for (i = 0; i < form.elements.length; i++) {' ).
     lo_buf->add( '      if (form.elements[i].value === undefined) {' ).
     lo_buf->add( '        form.elements[i].value = "";' ).
@@ -38158,9 +38092,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  try {' ).
     lo_buf->add( '    submitForm(form);' ).
     lo_buf->add( '  } finally {' ).
-    lo_buf->add( '    // A cancelled Back can leave the same settings DOM on screen. The submit' ).
-    lo_buf->add( '    // has consumed the temporary routing; keep the supplied form''s default' ).
-    lo_buf->add( '    // action and ITS fields ready for its next command (especially Save).' ).
+    lo_buf->add( '    // The form can stay on screen (e.g. a cancelled Back). Restore its' ).
+    lo_buf->add( '    // routing for the next command, especially Save.' ).
     lo_buf->add( '    if (isSuppliedForm) {' ).
     lo_buf->add( '      if (form_action === null) form.removeAttribute("action");' ).
     lo_buf->add( '      else form.setAttribute("action", form_action);' ).
@@ -38171,16 +38104,10 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Trigger a server-rendered sapevent element (anchor / submit input) the way a' ).
-    lo_buf->add( '// user click would. Flag the navigation as self-initiated first, so the' ).
-    lo_buf->add( '// browser-back trap ignores any popstate the browser control emits while' ).
-    lo_buf->add( '// handling it (mirrors submitSapeventForm). Some callers (command palette)' ).
-    lo_buf->add( '// pass anchors that are not sapevents (onclick / plain links); those must not' ).
-    lo_buf->add( '// arm the flag - it would never be consumed and the next genuine Back press' ).
-    lo_buf->add( '// would be swallowed.' ).
+    lo_buf->add( '// Click a rendered element like a user. Flag sapevents only: a flag that no' ).
+    lo_buf->add( '// popstate consumes would swallow the next real Back press.' ).
     lo_buf->add( 'function clickSapEvent(element) {' ).
-    lo_buf->add( '  // Main submit inputs inherit the event from their form rather than carrying' ).
-    lo_buf->add( '  // a formaction of their own.' ).
+    lo_buf->add( '  // A main submit button gets its event from the form' ).
     lo_buf->add( '  var formAction = element.type === "submit" && element.form' ).
     lo_buf->add( '    ? element.form.getAttribute("action") : "";' ).
     lo_buf->add( '  var isSapEvent = element.getAttribute("data-sapevent")' ).
@@ -38189,7 +38116,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  element.click();' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Set focus to an element with query selector' ).
     lo_buf->add( 'function setInitialFocusWithQuerySelector(sSelector, bFocusParent) {' ).
     lo_buf->add( '  var oSelected = document.querySelector(sSelector);' ).
     lo_buf->add( '' ).
@@ -38202,15 +38128,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Submit an existing, server-rendered sapevent form (its action carries the' ).
-    lo_buf->add( '// event, so nothing has to be rewritten here).' ).
-    lo_buf->add( '//' ).
-    lo_buf->add( '// Flag the navigation as self-initiated first, so the browser-back trap ignores' ).
-    lo_buf->add( '// the popstate the browser control emits while handling it (mirrors' ).
-    lo_buf->add( '// submitSapeventForm / clickSapEvent). Without the flag the trap reads that' ).
-    lo_buf->add( '// popstate as a user Back press and fires go_back, which supersedes the submit:' ).
-    lo_buf->add( '// the page returns without saving on the Edge control, while the IE control -' ).
-    lo_buf->add( '// where the trap never arms - is unaffected.' ).
+    lo_buf->add( '// Without the flag, the Edge control''s popstate looks like Back and the page' ).
+    lo_buf->add( '// returns without saving.' ).
     lo_buf->add( 'function submitForm(form) {' ).
     lo_buf->add( '  gSapeventNavPending = true;' ).
     lo_buf->add( '  form.submit();' ).
@@ -38220,15 +38139,9 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  submitForm(document.getElementById(id));' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// The error banner only reports a page that failed to initialize: once' ).
-    lo_buf->add( '// confirmInitialized has hidden it, an error in an event handler would go' ).
-    lo_buf->add( '// unnoticed. Show it again with the error, so a user on a browser control we' ).
-    lo_buf->add( '// cannot test ourselves can tell us what broke.' ).
-    lo_buf->add( '//' ).
-    lo_buf->add( '// Only errors of this script and of the inline page scripts count. Others are' ).
-    lo_buf->add( '// not ours to report - on WebGUI, ITS runs scripts of its own - and a script' ).
-    lo_buf->add( '// of another origin reports nothing but "Script error." anyway. The first' ).
-    lo_buf->add( '// error is the one worth reporting, later ones are mostly its consequences.' ).
+    lo_buf->add( '// Show the error banner again for a later error, so users can report it.' ).
+    lo_buf->add( '// Only the first error, and only from common.js or inline page scripts (not' ).
+    lo_buf->add( '// from ITS on WebGUI, other origins only report "Script error.").' ).
     lo_buf->add( 'var gScriptErrorReported = false;' ).
     lo_buf->add( 'var gCommonJsUrlPattern  = /(^|\/)js\/common\.js(\?|$)/;' ).
     lo_buf->add( '' ).
@@ -38248,7 +38161,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  if (icon) errorBanner.appendChild(icon);' ).
     lo_buf->add( '  errorBanner.appendChild(document.createTextNode(" JavaScript error: " + message' ).
     lo_buf->add( '    + " (" + file + (line ? ":" + line : "") + "), please log an issue"));' ).
-    lo_buf->add( '  errorBanner.style.animationName = "none"; // skip the delay in the css, the error is known now' ).
+    lo_buf->add( '  errorBanner.style.animationName = "none"; // skip the CSS delay' ).
     lo_buf->add( '  errorBanner.style.display = "";' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
@@ -38256,22 +38169,19 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  reportScriptError(event.message, event.filename, event.lineno);' ).
     lo_buf->add( '});' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Confirm JS initialization' ).
     lo_buf->add( 'function confirmInitialized() {' ).
     lo_buf->add( '  var errorBanner = document.getElementById("js-error-banner");' ).
     lo_buf->add( '  if (errorBanner) {' ).
     lo_buf->add( '    errorBanner.style.display = "none";' ).
     lo_buf->add( '  }' ).
-    lo_buf->add( '  // No "js: OK" note on success: the js-error-banner already speaks up if setup fails' ).
-    lo_buf->add( '  // Last: an optional feature must not keep the page from confirming its setup' ).
+    lo_buf->add( '  // Last: an optional feature must not block hiding the banner' ).
     lo_buf->add( '  initializeWebGuiBusyLock();' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
     lo_buf->add( 'var gWebGuiBusyLock;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// WebGUI''s Lightspeed shell locks during a round trip, but its event handling' ).
-    lo_buf->add( '// does not cover this HTML-viewer iframe. Follow its lifecycle rather than' ).
-    lo_buf->add( '// guessing completion from page loads: some SAP events leave this page intact.' ).
+    lo_buf->add( '// The WebGUI shell locks input during a round trip, but not in this iframe.' ).
+    lo_buf->add( '// Follow its Lock/Unlock events, as some round trips keep the page.' ).
     lo_buf->add( 'function initializeWebGuiBusyLock() {' ).
     lo_buf->add( '  if (!gEnv.isWebGui || gWebGuiBusyLock) return;' ).
     lo_buf->add( '  var shell;' ).
@@ -38315,8 +38225,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '' ).
     lo_buf->add( '  function blockInput(event) {' ).
     lo_buf->add( '    if (!locked) return;' ).
-    lo_buf->add( '    // Self-healing: an Unlock notification that never arrived must not leave' ).
-    lo_buf->add( '    // the page blocked for good. The first input after it frees the page.' ).
+    lo_buf->add( '    // A missed Unlock must not block the page for good' ).
     lo_buf->add( '    if (!isShellLocked()) {' ).
     lo_buf->add( '      listener.unlock();' ).
     lo_buf->add( '      return;' ).
@@ -38352,7 +38261,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '      shell.detachEvent(shell.E_EVENTS.Lock, listener, "lock");' ).
     lo_buf->add( '      shell.detachEvent(shell.E_EVENTS.Unlock, listener, "unlock");' ).
     lo_buf->add( '    } catch (error) { // eslint-disable-line no-unused-vars' ).
-    lo_buf->add( '      // Nothing left to undo for a subscription the shell never took' ).
+    lo_buf->add( '      // Never subscribed' ).
     lo_buf->add( '    }' ).
     lo_buf->add( '    inputEvents.forEach(function(name) { window.removeEventListener(name, blockInput, true) });' ).
     lo_buf->add( '    window.removeEventListener("pagehide", destroy);' ).
@@ -38361,9 +38270,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    gWebGuiBusyLock = null;' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // The shell hooks are internals of Lightspeed, not an API. A release that' ).
-    lo_buf->add( '  // rejects the subscription gets no busy lock - never a half-attached one' ).
-    lo_buf->add( '  // that locks on Lock and misses the Unlock.' ).
+    lo_buf->add( '  // These are shell internals, not an API. Attach both events or none: Lock' ).
+    lo_buf->add( '  // without Unlock would block the page.' ).
     lo_buf->add( '  try {' ).
     lo_buf->add( '    shell.attachEvent(shell.E_EVENTS.Lock, listener, "lock");' ).
     lo_buf->add( '    shell.attachEvent(shell.E_EVENTS.Unlock, listener, "unlock");' ).
@@ -38381,9 +38289,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '' ).
     lo_buf->add( 'window.addEventListener("pageshow", function() { initializeWebGuiBusyLock() });' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Performance utils (for debugging)' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Performance utils (for debugging) ===' ).
     lo_buf->add( '' ).
     lo_buf->add( 'var gPerf = [];' ).
     lo_buf->add( '' ).
@@ -38413,22 +38319,14 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  gPerf = [];' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Keyboard' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Keyboard ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// The page-wide key handlers all register here, and one document listener per' ).
-    lo_buf->add( '// event type calls them in a fixed order. Who sees a key first matters: link' ).
-    lo_buf->add( '// hints must consume a hint code before the repository overview reads its digits' ).
-    lo_buf->add( '// as row moves, and later handlers skip a key an earlier one consumed' ).
-    lo_buf->add( '// (event.defaultPrevented). Registering them directly left that order to the' ).
-    lo_buf->add( '// order in which the ABAP pages happen to render their scripts.' ).
-    lo_buf->add( '//' ).
-    lo_buf->add( '// keypress and keydown stay separate events: keypress carries the typed' ).
-    lo_buf->add( '// character (the one reliable source of it on the IE control), keydown the keys' ).
-    lo_buf->add( '// that type none, like the arrows and F1.' ).
-    lo_buf->add( '// Not in here, on purpose: listeners of single elements (inputs, popups) and' ).
-    lo_buf->add( '// the source viewer''s capturing listeners while it is open.' ).
+    lo_buf->add( '// Page-wide key handlers, called in a fixed order. A handler that uses a key' ).
+    lo_buf->add( '// calls preventDefault, later ones skip it (e.g. link hint digits must not' ).
+    lo_buf->add( '// move the repo selection).' ).
+    lo_buf->add( '// keypress gives the typed character (the only reliable way on IE), keydown' ).
+    lo_buf->add( '// the keys that type nothing, like arrows and F1.' ).
+    lo_buf->add( '// Not in here: listeners of single elements and of the source viewer.' ).
     lo_buf->add( 'var gKeyboard = {' ).
     lo_buf->add( '  order: {' ).
     lo_buf->add( '    sourceViewer: 10, // Ctrl+Shift+?, a troubleshooting key that no page shortcut may take' ).
@@ -38448,16 +38346,14 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    handlers = gKeyboard.handlers[type] = [];' ).
     lo_buf->add( '    document.addEventListener(type, function(event) { gKeyboard.dispatch(type, event) });' ).
     lo_buf->add( '  }' ).
-    lo_buf->add( '  // after all handlers of the same order, so these keep their registration order' ).
-    lo_buf->add( '  // (Array.prototype.sort is not stable on the IE control)' ).
+    lo_buf->add( '  // Insert after handlers of the same order; sort is not stable on IE' ).
     lo_buf->add( '  var i = handlers.length;' ).
     lo_buf->add( '  while (i > 0 && handlers[i - 1].order > order) i--;' ).
     lo_buf->add( '  handlers.splice(i, 0, { order: order, handler: handler });' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// A failing handler must not take the later ones down with it, as it did not' ).
-    lo_buf->add( '// while each had a listener of its own. Its error is rethrown afterwards, for' ).
-    lo_buf->add( '// the error banner (see confirmInitialized).' ).
+    lo_buf->add( '// A failing handler must not stop the others. Rethrow afterwards for the' ).
+    lo_buf->add( '// error banner.' ).
     lo_buf->add( 'gKeyboard.dispatch = function(type, event) {' ).
     lo_buf->add( '  var handlers = gKeyboard.handlers[type].slice(); // a handler may register another one' ).
     lo_buf->add( '  var firstError;' ).
@@ -38471,9 +38367,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  if (firstError !== undefined) throw firstError;' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Does the element take this key itself, as text or to move its caret? Then' ).
-    lo_buf->add( '// it is no shortcut. A read-only field takes no text, so letter and digit' ).
-    lo_buf->add( '// shortcuts stay on there, but it still moves its caret with the arrow keys.' ).
+    lo_buf->add( '// Does the element use the key itself? A read-only field takes no text, but' ).
+    lo_buf->add( '// still moves its caret with the arrow keys.' ).
     lo_buf->add( 'gKeyboard.isTakenByField = function(element, isArrowKey) {' ).
     lo_buf->add( '  if (!element) return false;' ).
     lo_buf->add( '  if (element.isContentEditable) return true;' ).
@@ -38481,22 +38376,19 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return isArrowKey || !element.readOnly;' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Is the user typing? Then letter and digit shortcuts must leave the key alone' ).
     lo_buf->add( 'gKeyboard.isTyping = function() {' ).
     lo_buf->add( '  return gKeyboard.isTakenByField(document.activeElement, false);' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// For keydown: -1 for arrow up, 1 for arrow down, 0 for any other key.' ).
-    lo_buf->add( '// IE and old Edge name them "Up" and "Down", older controls only give the key code.' ).
+    lo_buf->add( '// -1 for arrow up, 1 for arrow down, else 0 (keydown).' ).
+    lo_buf->add( '// IE and old Edge say "Up"/"Down", older controls give only the key code.' ).
     lo_buf->add( 'gKeyboard.getVerticalArrow = function(event) {' ).
     lo_buf->add( '  if (event.key === "ArrowUp" || event.key === "Up" || event.keyCode === 38) return -1;' ).
     lo_buf->add( '  if (event.key === "ArrowDown" || event.key === "Down" || event.keyCode === 40) return 1;' ).
     lo_buf->add( '  return 0;' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Repo Overview Logic' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Repo Overview ===' ).
     lo_buf->add( '' ).
     lo_buf->add( 'function findStyleSheetByName(name) {' ).
     lo_buf->add( '  for (var s = 0; s < document.styleSheets.length; s++) {' ).
@@ -38541,8 +38433,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Scroll only when needed, aligning to the nearest edge (IE lacks scrollIntoView options).' ).
-    lo_buf->add( '// At the top, align below the header: once sticky, it covers the top of the viewport.' ).
+    lo_buf->add( '// Scroll only when needed (IE has no scrollIntoView options). At the top,' ).
+    lo_buf->add( '// align below the sticky header.' ).
     lo_buf->add( 'function scrollRowIntoView(row) {' ).
     lo_buf->add( '  if (!row.getBoundingClientRect) return;' ).
     lo_buf->add( '  var rect   = row.getBoundingClientRect();' ).
@@ -38586,9 +38478,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( 'RepoOverViewHelper.prototype.registerKeyboardShortcuts = function() {' ).
     lo_buf->add( '  var self = this;' ).
     lo_buf->add( '  gKeyboard.on("keypress", gKeyboard.order.page, function(event) {' ).
-    lo_buf->add( '    // Leave keys typed elsewhere alone: in the filter or the command palette,' ).
-    lo_buf->add( '    // or as a link hint code - its digits would otherwise move the selection,' ).
-    lo_buf->add( '    // and the action links with it, before the hint activates one of them' ).
+    lo_buf->add( '    // Link hint digits must not move the selection' ).
     lo_buf->add( '    if (event.defaultPrevented || LinkHints.areHintsDisplayed || gKeyboard.isTyping()) {' ).
     lo_buf->add( '      return;' ).
     lo_buf->add( '    }' ).
@@ -38602,20 +38492,18 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    var keycode = event.keyCode;' ).
     lo_buf->add( '' ).
     lo_buf->add( '    if (keycode === 13 && document.activeElement.tagName.toLowerCase() !== "input") {' ).
-    lo_buf->add( '      // "enter" to open, unless command field has focus' ).
     lo_buf->add( '      self.openSelectedRepo();' ).
     lo_buf->add( '    } else if (keycode === 52 || keycode === 56) {' ).
-    lo_buf->add( '      // "4,8" for previous, digits are the numlock keys' ).
-    lo_buf->add( '      // NB: keypress does not detect arrows, they are handled on keydown below' ).
+    lo_buf->add( '      // 4 and 8 (numpad) for previous' ).
     lo_buf->add( '      self.selectAdjacentRow(-1);' ).
     lo_buf->add( '    } else if (keycode === 54 || keycode === 50) {' ).
-    lo_buf->add( '      // "6,2" for next' ).
+    lo_buf->add( '      // 6 and 2 (numpad) for next' ).
     lo_buf->add( '      self.selectAdjacentRow(1);' ).
     lo_buf->add( '    }' ).
     lo_buf->add( '  });' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Arrows only fire keydown. Only the arrow keys are handled here: keydown keycodes' ).
-    lo_buf->add( '  // differ from keypress ones (e.g. 100 is "d" on keypress but numpad-4 on keydown).' ).
+    lo_buf->add( '  // Arrows fire only keydown. Handle nothing else here: keydown codes differ' ).
+    lo_buf->add( '  // (100 is "d" on keypress, numpad 4 on keydown).' ).
     lo_buf->add( '  gKeyboard.on("keydown", gKeyboard.order.page, function(event) {' ).
     lo_buf->add( '    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;' ).
     lo_buf->add( '    if (CommandPalette.isVisible() || !self.isArrowNavigationTarget(document.activeElement)) return;' ).
@@ -38627,7 +38515,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  });' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Leave arrows to form fields and to menus (KeyNavigation moves through dropdown items)' ).
+    lo_buf->add( '// Leave arrows to fields and dropdown menus (KeyNavigation)' ).
     lo_buf->add( 'RepoOverViewHelper.prototype.isArrowNavigationTarget = function(element) {' ).
     lo_buf->add( '  if (gKeyboard.isTakenByField(element, true)) return false;' ).
     lo_buf->add( '  for (var el = element; el && el.nodeName; el = el.parentElement) {' ).
@@ -38677,7 +38565,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    if (rows[i].dataset.key === key) { row = rows[i]; break }' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '  if (!row) return;' ).
-    lo_buf->add( '  // navigation to already selected repo' ).
     lo_buf->add( '  if (row.dataset.key === key && row.classList.contains("selected")) {' ).
     lo_buf->add( '    return;' ).
     lo_buf->add( '  }' ).
@@ -38690,7 +38577,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
     lo_buf->add( 'RepoOverViewHelper.prototype.updateActionLinks = function(selectedRow) {' ).
-    lo_buf->add( '  // now we have a repo selected, determine which action buttons are relevant' ).
     lo_buf->add( '  var selectedRepoKey       = selectedRow.dataset.key;' ).
     lo_buf->add( '  var selectedRepoIsOffline = selectedRow.dataset.offline === "X";' ).
     lo_buf->add( '  var reKey                 = /key=(#|\d+)$/;' ).
@@ -38698,26 +38584,22 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '' ).
     lo_buf->add( '  var actionLinks = document.querySelectorAll("a.action_link");' ).
     lo_buf->add( '  actionLinks.forEach(function(link) {' ).
-    lo_buf->add( '    // adjust repo key in urls' ).
-    lo_buf->add( '    // Use the raw attribute: the href property is the browser''s normalized URL, which the' ).
-    lo_buf->add( '    // SAP GUI for Java control turns into "sapevent://go_stage/?key=..." (action "//go_stage/")' ).
+    lo_buf->add( '    // The raw attribute: in SAP GUI for Java the href property becomes' ).
+    lo_buf->add( '    // "sapevent://go_stage/?key=..." (action "//go_stage/")' ).
     lo_buf->add( '    var href = link.getAttribute("href");' ).
     lo_buf->add( '    if (href) link.setAttribute("href", href.replace(reKey, newKey));' ).
     lo_buf->add( '' ).
-    lo_buf->add( '    // SAP GUI for HTML rewrites links and saves the original in hrefsav' ).
-    lo_buf->add( '    // see /sap/public/icmandir/its/lsgui/js/htmlviewer.js' ).
+    lo_buf->add( '    // WebGUI keeps the original link in hrefsav' ).
+    lo_buf->add( '    // (/sap/public/icmandir/its/lsgui/js/htmlviewer.js)' ).
     lo_buf->add( '    if (link.hrefsav) {' ).
     lo_buf->add( '      link.hrefsav = link.hrefsav.replace(reKey, newKey);' ).
     lo_buf->add( '    }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '    // keep the backend''s action marker in sync with the rewritten href, so it' ).
-    lo_buf->add( '    // stays a faithful description of what clicking the link will do' ).
     lo_buf->add( '    var sapevent = link.getAttribute("data-sapevent");' ).
     lo_buf->add( '    if (sapevent) {' ).
     lo_buf->add( '      link.setAttribute("data-sapevent", sapevent.replace(reKey, newKey));' ).
     lo_buf->add( '    }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '    // toggle button visibility' ).
     lo_buf->add( '    if (link.classList.contains("action_offline_repo")) {' ).
     lo_buf->add( '      if (selectedRepoIsOffline) {' ).
     lo_buf->add( '        link.parentElement.classList.add("enabled");' ).
@@ -38733,8 +38615,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '      }' ).
     lo_buf->add( '    }' ).
     lo_buf->add( '    else {' ).
-    lo_buf->add( '      // if the action is for both repository types, it will only have the .action_link class' ).
-    lo_buf->add( '      // it still needs to be toggled as we want to hide everything if no repo is selected' ).
+    lo_buf->add( '      // For both repo types. Still set: all are hidden until a repo is selected.' ).
     lo_buf->add( '      link.parentElement.classList.add("enabled");' ).
     lo_buf->add( '    }' ).
     lo_buf->add( '  });' ).
@@ -38778,7 +38659,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  if (this.detailCssClass) {' ).
     lo_buf->add( '    this.isDetailsDisplayed = forceDisplay || !this.isDetailsDisplayed;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '    // change layout to wide if details are displayed' ).
     lo_buf->add( '    if (this.isDetailsDisplayed) {' ).
     lo_buf->add( '      document.body.classList.remove("centered");' ).
     lo_buf->add( '      document.body.classList.add("full_width");' ).
@@ -38802,11 +38682,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  writeStoredState("localStorage", this.pageId, data);' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Staging Logic' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Staging ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Stage helper constructor' ).
     lo_buf->add( 'function StageHelper(params) {' ).
     lo_buf->add( '  this.pageSeed        = params.seed;' ).
     lo_buf->add( '  this.formAction      = params.formAction;' ).
@@ -38819,7 +38696,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  this.lastFilterValue = "";' ).
     lo_buf->add( '  this.focusFilterKey  = params.focusFilterKey;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // DOM nodes' ).
     lo_buf->add( '  this.dom = {' ).
     lo_buf->add( '    stageTab    : document.getElementById(params.ids.stageTab),' ).
     lo_buf->add( '    commitBtn   : document.getElementById(params.ids.commitBtn),' ).
@@ -38827,16 +38703,14 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    objectSearch: document.getElementById(params.ids.objectSearch),' ).
     lo_buf->add( '  };' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Server-rendered "Add All and Commit (n)" / "Patch All (n)" labels' ).
-    lo_buf->add( '  // (commit label is empty if nothing to commit by default)' ).
+    lo_buf->add( '  // "Add All and Commit (n)" and "Patch All (n)". The commit label is empty' ).
+    lo_buf->add( '  // if there is nothing to commit.' ).
     lo_buf->add( '  this.commitAllLabel = this.dom.commitBtn.innerHTML;' ).
     lo_buf->add( '  this.patchAllLabel  = this.dom.patchBtn.innerHTML;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Table columns (autodetection)' ).
     lo_buf->add( '  this.colIndex      = this.detectColumns();' ).
     lo_buf->add( '  this.filterTargets = ["name", "user", "transport"];' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Constants' ).
     lo_buf->add( '  this.HIGHLIGHT_STYLE = "highlight";' ).
     lo_buf->add( '  this.STATUS          = {' ).
     lo_buf->add( '    add    : "A",' ).
@@ -38860,7 +38734,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( 'StageHelper.prototype.injectFilterMe = function() {' ).
     lo_buf->add( '  var tabFirstHead = this.dom.stageTab.tHead.rows[0];' ).
     lo_buf->add( '  if (!tabFirstHead || tabFirstHead.className !== "local") {' ).
-    lo_buf->add( '    return; // for the case only "remove part" is displayed' ).
+    lo_buf->add( '    return; // only the remote part is shown' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '  var changedByHead = tabFirstHead.cells[this.colIndex.user];' ).
     lo_buf->add( '' ).
@@ -38881,7 +38755,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  this.onFilter({ type: "keypress", which: 13, target: this.dom.objectSearch });' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Hook global click listener on table, load/unload actions' ).
     lo_buf->add( 'StageHelper.prototype.setHooks = function() {' ).
     lo_buf->add( '  gKeyboard.on("keypress", gKeyboard.order.page, this.onCtrlEnter.bind(this));' ).
     lo_buf->add( '  this.dom.stageTab.onclick        = this.onTableClick.bind(this);' ).
@@ -38889,30 +38762,22 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  this.dom.patchBtn.onclick        = this.submitPatch.bind(this);' ).
     lo_buf->add( '  this.dom.objectSearch.oninput    = this.onFilter.bind(this);' ).
     lo_buf->add( '  this.dom.objectSearch.onkeypress = this.onFilter.bind(this);' ).
-    lo_buf->add( '  // SAP GUI for HTML renders the page in an ITS-managed iframe and replaces' ).
-    lo_buf->add( '  // that iframe on every navigation instead of navigating it. A frame torn' ).
-    lo_buf->add( '  // down that way gets pagehide, never beforeunload, so listening only for' ).
-    lo_buf->add( '  // beforeunload loses the table state there. The embedded controls of the' ).
-    lo_buf->add( '  // desktop GUIs predate pagehide, so keep both - storing twice is harmless,' ).
-    lo_buf->add( '  // it writes the same state under the same key.' ).
+    lo_buf->add( '  // WebGUI replaces the iframe and fires only pagehide; the desktop controls' ).
+    lo_buf->add( '  // predate pagehide. Storing twice is harmless.' ).
     lo_buf->add( '  window.addEventListener("beforeunload", this.onPageUnload.bind(this));' ).
     lo_buf->add( '  window.addEventListener("pagehide", this.onPageUnload.bind(this));' ).
     lo_buf->add( '  window.addEventListener("load", this.onPageLoad.bind(this));' ).
     lo_buf->add( '' ).
     lo_buf->add( '  var self = this;' ).
     lo_buf->add( '  gKeyboard.on("keypress", gKeyboard.order.page, function(event) {' ).
-    lo_buf->add( '    // the same guard as on the repository overview, where typing in the' ).
-    lo_buf->add( '    // filter itself is covered by gKeyboard.isTyping as well' ).
     lo_buf->add( '    if (event.defaultPrevented || LinkHints.areHintsDisplayed || gKeyboard.isTyping()) return;' ).
     lo_buf->add( '    if (self.focusFilterKey && event.key === self.focusFilterKey && !CommandPalette.isVisible()) {' ).
-    lo_buf->add( '' ).
     lo_buf->add( '      self.dom.objectSearch.focus();' ).
     lo_buf->add( '      event.preventDefault();' ).
     lo_buf->add( '    }' ).
     lo_buf->add( '  });' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Detect column index' ).
     lo_buf->add( 'StageHelper.prototype.detectColumns = function() {' ).
     lo_buf->add( '  var dataRow  = this.dom.stageTab.tBodies[0].rows[0];' ).
     lo_buf->add( '  var colIndex = {};' ).
@@ -38924,12 +38789,10 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return colIndex;' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Store table state on leaving the page' ).
     lo_buf->add( 'StageHelper.prototype.onPageUnload = function() {' ).
     lo_buf->add( '  writeStoredState("sessionStorage", this.pageSeed, this.collectData());' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Re-store table state on entering the page' ).
     lo_buf->add( 'StageHelper.prototype.onPageLoad = function() {' ).
     lo_buf->add( '  var data = readStoredState("sessionStorage", this.pageSeed);' ).
     lo_buf->add( '' ).
@@ -38945,7 +38808,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Table event handler, change status' ).
     lo_buf->add( 'StageHelper.prototype.onTableClick = function(event) {' ).
     lo_buf->add( '  var target = event.target || event.srcElement;' ).
     lo_buf->add( '  if (!target) return;' ).
@@ -38962,15 +38824,15 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '' ).
     lo_buf->add( '  if (["TD", "TH"].indexOf(td.tagName) === -1 || td.className !== "cmd") return;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  var status    = this.STATUS[target.innerText]; // Convert anchor text to status' ).
+    lo_buf->add( '  var status    = this.STATUS[target.innerText];' ).
     lo_buf->add( '  var targetRow = td.parentNode;' ).
     lo_buf->add( '' ).
     lo_buf->add( '  if (td.tagName === "TD") {' ).
     lo_buf->add( '    this.updateRow(targetRow, status);' ).
     lo_buf->add( '  } else { // TH' ).
     lo_buf->add( '    this.iterateStageTab(true, function(row) {' ).
-    lo_buf->add( '      if (row.style.display !== "none"           // Not filtered out' ).
-    lo_buf->add( '        && row.className === targetRow.className // Same context as header' ).
+    lo_buf->add( '      if (row.style.display !== "none"' ).
+    lo_buf->add( '        && row.className === targetRow.className // same part as the header' ).
     lo_buf->add( '      ) {' ).
     lo_buf->add( '        this.updateRow(row, status);' ).
     lo_buf->add( '      }' ).
@@ -38986,12 +38848,11 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Search object' ).
+    lo_buf->add( '// Filter on Enter or when the field is cleared' ).
     lo_buf->add( 'StageHelper.prototype.onFilter = function(e) {' ).
-    lo_buf->add( '  if ( // Enter hit or clear, IE SUCKS !' ).
+    lo_buf->add( '  if (' ).
     lo_buf->add( '    e.type === "input" && !e.target.value && this.lastFilterValue' ).
     lo_buf->add( '    || e.type === "keypress" && (e.which === 13 || e.key === "Enter") && !e.ctrlKey) {' ).
-    lo_buf->add( '' ).
     lo_buf->add( '    this.applyFilterValue(e.target.value);' ).
     lo_buf->add( '    submitSapeventForm({ filterValue: e.target.value }, "stage_filter", "post");' ).
     lo_buf->add( '  }' ).
@@ -39010,22 +38871,18 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  this.updateMenu();' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Get plain text of a cell, ignoring injected link-hint spans.' ).
-    lo_buf->add( '// innerText is not reliable for this: while the stage table is hidden' ).
-    lo_buf->add( '// (iterateStageTab change mode), it includes display:none descendants,' ).
-    lo_buf->add( '// so the link-hint codes would leak into the file names' ).
+    lo_buf->add( '// Not innerText: while the table is hidden (iterateStageTab), it includes the' ).
+    lo_buf->add( '// hidden link hint codes.' ).
     lo_buf->add( 'StageHelper.prototype.getPlainText = function(elem) {' ).
     lo_buf->add( '  return getTextWithoutLinkHints(elem);' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Apply filter to a single stage line - hide or show' ).
     lo_buf->add( 'StageHelper.prototype.applyFilterToRow = function(row, filter, pattern) {' ).
-    lo_buf->add( '  // Collect data cells' ).
     lo_buf->add( '  var targets = this.filterTargets.map(function(attr) {' ).
-    lo_buf->add( '    // Get the innermost tag with the text we want to filter' ).
-    lo_buf->add( '    // <td>text</td>: elem = td-tag' ).
-    lo_buf->add( '    // <td><span><i></i><a>text</a></span></td>: elem = a-tag' ).
-    lo_buf->add( '    // <td><span><i></i><span>text</span></span></td>: elem = inner span-tag (no link, e.g. user "UNKNOWN")' ).
+    lo_buf->add( '    // The element holding the text:' ).
+    lo_buf->add( '    // <td>text</td>' ).
+    lo_buf->add( '    // <td><span><i></i><a>text</a></span></td>' ).
+    lo_buf->add( '    // <td><span><i></i><span>text</span></span></td> (no link, e.g. user "UNKNOWN")' ).
     lo_buf->add( '    var elem  = row.cells[this.colIndex[attr]];' ).
     lo_buf->add( '    var elemA = elem.getElementsByTagName("A")[0];' ).
     lo_buf->add( '    var spans = elem.getElementsByTagName("SPAN");' ).
@@ -39034,14 +38891,13 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    else if (spans.length) elem = spans[spans.length - 1];' ).
     lo_buf->add( '    return {' ).
     lo_buf->add( '      elem     : elem,' ).
-    lo_buf->add( '      plainText: this.getPlainText(elem).replace(/ /g, "\u00a0"), // without tags, with encoded spaces' ).
+    lo_buf->add( '      plainText: this.getPlainText(elem).replace(/ /g, "\u00a0"), // as in innerHTML' ).
     lo_buf->add( '      curHtml  : elem.innerHTML' ).
     lo_buf->add( '    };' ).
     lo_buf->add( '  }, this);' ).
     lo_buf->add( '' ).
     lo_buf->add( '  var isVisible = false;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Apply filter to cells, mark filtered text' ).
     lo_buf->add( '  for (var i = targets.length - 1; i >= 0; i--) {' ).
     lo_buf->add( '    var target = targets[i];' ).
     lo_buf->add( '    var matched = false;' ).
@@ -39063,7 +38919,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    isVisible = isVisible || !filter || matched;' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Update DOM' ).
     lo_buf->add( '  row.style.display = isVisible ? "" : "none";' ).
     lo_buf->add( '  for (var j = targets.length - 1; j >= 0; j--) {' ).
     lo_buf->add( '    if (targets[j].isChanged) targets[j].elem.innerHTML = targets[j].newHtml;' ).
@@ -39071,7 +38926,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return isVisible ? 1 : 0;' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Get how status should affect object counter' ).
     lo_buf->add( 'StageHelper.prototype.getStatusImpact = function(status) {' ).
     lo_buf->add( '  if (typeof status !== "string"' ).
     lo_buf->add( '    || status.length !== 1' ).
@@ -39083,7 +38937,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Update table line' ).
     lo_buf->add( 'StageHelper.prototype.updateRow = function(row, newStatus) {' ).
     lo_buf->add( '  var oldStatus = row.cells[this.colIndex["status"]].innerText;' ).
     lo_buf->add( '' ).
@@ -39091,13 +38944,12 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    this.updateRowStatus(row, newStatus);' ).
     lo_buf->add( '    this.updateRowCommand(row, newStatus);' ).
     lo_buf->add( '  } else if (!row.cells[this.colIndex["cmd"]].children.length) {' ).
-    lo_buf->add( '    this.updateRowCommand(row, newStatus); // For initial run' ).
+    lo_buf->add( '    this.updateRowCommand(row, newStatus); // first run' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
     lo_buf->add( '  this.selectedCount += this.getStatusImpact(newStatus) - this.getStatusImpact(oldStatus);' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Update Status cell (render set of commands)' ).
     lo_buf->add( 'StageHelper.prototype.updateRowStatus = function(row, status) {' ).
     lo_buf->add( '  row.cells[this.colIndex["status"]].innerText = status;' ).
     lo_buf->add( '  if (status === this.STATUS.reset) {' ).
@@ -39107,7 +38959,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Update Command cell (render set of commands)' ).
     lo_buf->add( 'StageHelper.prototype.updateRowCommand = function(row, status) {' ).
     lo_buf->add( '  var cell = row.cells[this.colIndex["cmd"]];' ).
     lo_buf->add( '  if (status === this.STATUS.reset) {' ).
@@ -39131,7 +38982,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return active;' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Update commit/patch toolbar button labels according to the active command' ).
     lo_buf->add( 'StageHelper.prototype.updateMenu = function() {' ).
     lo_buf->add( '  var display = this.calculateActiveCommitCommand();' ).
     lo_buf->add( '' ).
@@ -39150,7 +39000,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  this.dom.patchBtn.innerHTML = patchLabels[display];' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Submit stage state to the server' ).
     lo_buf->add( 'StageHelper.prototype.submit = function() {' ).
     lo_buf->add( '  submitSapeventForm(this.collectData(), this.formAction);' ).
     lo_buf->add( '};' ).
@@ -39160,7 +39009,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  submitSapeventForm(this.collectData(), this.formAction);' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Submit the active commit command (commit button in the page toolbar)' ).
     lo_buf->add( 'StageHelper.prototype.submitCommit = function() {' ).
     lo_buf->add( '  switch (this.calculateActiveCommitCommand()) {' ).
     lo_buf->add( '  case "selected": this.submit(); break;' ).
@@ -39176,7 +39024,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  submitSapeventForm(this.collectData(), this.patchAction);' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Extract data from the table' ).
     lo_buf->add( 'StageHelper.prototype.collectData = function() {' ).
     lo_buf->add( '  var data = {};' ).
     lo_buf->add( '  this.iterateStageTab(false, function(row) {' ).
@@ -39188,8 +39035,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( 'StageHelper.prototype.markVisiblesAsAdded = function() {' ).
     lo_buf->add( '  this.iterateStageTab(false, function(row) {' ).
     lo_buf->add( '    // TODO refactor, unify updateRow logic' ).
-    lo_buf->add( '    if (row.style.display === "") { // visible' ).
-    lo_buf->add( '      // Local rows are added, remote rows ("to remove or non-code") are removed' ).
+    lo_buf->add( '    if (row.style.display === "") {' ).
     lo_buf->add( '      this.updateRow(row, row.className === "local" ? this.STATUS.add : this.STATUS.remove);' ).
     lo_buf->add( '    } else {' ).
     lo_buf->add( '      this.updateRow(row, this.STATUS.reset);' ).
@@ -39197,7 +39043,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  });' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Table iteration helper' ).
     lo_buf->add( 'StageHelper.prototype.iterateStageTab = function(changeMode, cb /*, ...*/) {' ).
     lo_buf->add( '  var restArgs = Array.prototype.slice.call(arguments, 2);' ).
     lo_buf->add( '  var table    = this.dom.stageTab;' ).
@@ -39213,7 +39058,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    var tbody = table.tBodies[b];' ).
     lo_buf->add( '    for (var r = 0, rN = tbody.rows.length; r < rN; r++) {' ).
     lo_buf->add( '      var args   = [tbody.rows[r]].concat(restArgs);' ).
-    lo_buf->add( '      var retVal = cb.apply(this, args); // callback' ).
+    lo_buf->add( '      var retVal = cb.apply(this, args);' ).
     lo_buf->add( '' ).
     lo_buf->add( '      if (typeof retVal === "number") retTotal += retVal;' ).
     lo_buf->add( '    }' ).
@@ -39227,9 +39072,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return retTotal;' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Check List Wrapper' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Check List Wrapper ===' ).
     lo_buf->add( '' ).
     lo_buf->add( 'function CheckListWrapper(id, cbAction, cbActionOnlyMyChanges) {' ).
     lo_buf->add( '  this.id                    = document.getElementById(id);' ).
@@ -39239,7 +39082,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
     lo_buf->add( 'CheckListWrapper.prototype.onClick = function(e) {' ).
-    lo_buf->add( '  // Get nodes' ).
     lo_buf->add( '  e          = e || window.event;' ).
     lo_buf->add( '  var target = e.target || e.srcElement;' ).
     lo_buf->add( '  if (!target) return;' ).
@@ -39252,59 +39094,48 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  var nodeIcon = target.children[0];' ).
     lo_buf->add( '  if (!nodeIcon || !nodeIcon.classList.contains("icon")) return;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Node updates' ).
     lo_buf->add( '  var option   = nodeA.innerText;' ).
     lo_buf->add( '  var oldState = nodeLi.getAttribute("data-check");' ).
-    lo_buf->add( '  if (oldState === null) return; // no data-check attribute - non-checkbox' ).
-    lo_buf->add( '  // These links only toggle a filter. Following href="#" would emit a' ).
-    lo_buf->add( '  // popstate which the browser-back trap interprets as a request to go back.' ).
+    lo_buf->add( '  if (oldState === null) return; // not a checkbox' ).
+    lo_buf->add( '  // Following href="#" would emit a popstate, which the back trap takes as Back' ).
     lo_buf->add( '  e.preventDefault();' ).
     lo_buf->add( '  var newState = oldState !== "X";' ).
     lo_buf->add( '' ).
     lo_buf->add( '  setIconActive(nodeIcon, newState);' ).
     lo_buf->add( '  nodeLi.setAttribute("data-check", newState ? "X" : "");' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Action callback, special handling for "Only My Changes"' ).
     lo_buf->add( '  if (option === "Only my changes") {' ).
     lo_buf->add( '    this.cbActionOnlyMyChanges(nodeLi.getAttribute("data-aux"), newState);' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '    // hide "Changed By" menu' ).
     lo_buf->add( '  } else {' ).
     lo_buf->add( '    this.cbAction(nodeLi.getAttribute("data-aux"), option, newState);' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Diff Page Logic' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Diff Page ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Diff helper constructor' ).
     lo_buf->add( 'function DiffHelper(params) {' ).
-    lo_buf->add( '  // DOM nodes' ).
     lo_buf->add( '  this.dom = {' ).
     lo_buf->add( '    diffList: document.getElementById(params.ids.diffList)' ).
     lo_buf->add( '  };' ).
     lo_buf->add( '' ).
     lo_buf->add( '  this.repoKey = this.dom.diffList.getAttribute("data-repo-key");' ).
-    lo_buf->add( '  if (!this.repoKey) return; // Unexpected' ).
+    lo_buf->add( '  if (!this.repoKey) return;' ).
     lo_buf->add( '' ).
     lo_buf->add( '  this.dom.jump         = document.getElementById(params.ids.jump);' ).
     lo_buf->add( '  this.dom.jump.onclick = this.onJump.bind(this);' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Checklist wrapper' ).
     lo_buf->add( '  if (document.getElementById(params.ids.filterMenu)) {' ).
     lo_buf->add( '    this.checkList        = new CheckListWrapper(params.ids.filterMenu, this.onFilter.bind(this), this.onFilterOnlyMyChanges.bind(this));' ).
     lo_buf->add( '    this.dom.filterButton = document.getElementById(params.ids.filterMenu).parentNode;' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Action on jump click' ).
     lo_buf->add( 'DiffHelper.prototype.onJump = function(e) {' ).
     lo_buf->add( '  var text = ((e.target && e.target.text) || e);' ).
     lo_buf->add( '  if (!text) return;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Match the whole path: a file name is not a safe selector, and one path' ).
-    lo_buf->add( '  // can be a substring of another.' ).
+    lo_buf->add( '  // Compare whole paths: a file name is no safe selector, and one path can' ).
+    lo_buf->add( '  // contain another' ).
     lo_buf->add( '  var elFile;' ).
     lo_buf->add( '  this.iterateDiffList(function(div) {' ).
     lo_buf->add( '    if (!elFile && div.getAttribute("data-file") === text) elFile = div;' ).
@@ -39316,24 +39147,21 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }, 100);' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Action on filter click' ).
     lo_buf->add( 'DiffHelper.prototype.onFilter = function(attr, target, state) {' ).
     lo_buf->add( '  this.applyFilter(attr, target, state);' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
     lo_buf->add( 'DiffHelper.prototype.onFilterOnlyMyChanges = function(username, state) {' ).
     lo_buf->add( '  this.applyOnlyMyChangesFilter(username, state);' ).
-    lo_buf->add( '  // apply logic on Changed By list items' ).
+    lo_buf->add( '  // Show only the user in the Changed By list, or everyone again' ).
     lo_buf->add( '  document.querySelectorAll("[data-aux*=changed-by]")' ).
     lo_buf->add( '    .forEach(function(item) {' ).
     lo_buf->add( '      var nodeIcon = item.children[0].children[0];' ).
     lo_buf->add( '' ).
     lo_buf->add( '      if (state === true && item.innerText !== username) {' ).
-    lo_buf->add( '        // hide other users' ).
     lo_buf->add( '        item.style.display = "none";' ).
     lo_buf->add( '        item.setAttribute("data-check", "");' ).
     lo_buf->add( '      } else {' ).
-    lo_buf->add( '        // show current user (filter on) or all users (filter off)' ).
     lo_buf->add( '        item.style.display = "";' ).
     lo_buf->add( '        item.setAttribute("data-check", "X");' ).
     lo_buf->add( '' ).
@@ -39378,7 +39206,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  this.highlightButton();' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Table iterator' ).
     lo_buf->add( 'DiffHelper.prototype.iterateDiffList = function(cb /*, ...*/) {' ).
     lo_buf->add( '  var restArgs = Array.prototype.slice.call(arguments, 1);' ).
     lo_buf->add( '  var diffList = this.dom.diffList;' ).
@@ -39387,11 +39214,10 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    var div = diffList.children[i];' ).
     lo_buf->add( '    if (div.className !== "diff") continue;' ).
     lo_buf->add( '    var args = [div].concat(restArgs);' ).
-    lo_buf->add( '    cb.apply(this, args);// callback' ).
+    lo_buf->add( '    cb.apply(this, args);' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Highlight filter button if filter is activated' ).
     lo_buf->add( 'DiffHelper.prototype.highlightButton = function() {' ).
     lo_buf->add( '  if (!this.dom.filterButton) return;' ).
     lo_buf->add( '  var active = this.onlyMyChangesUser != null || (this.excludedFilters || []).length > 0;' ).
@@ -39402,7 +39228,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Collapse or expand diffs' ).
     lo_buf->add( 'function onDiffCollapse(event) {' ).
     lo_buf->add( '  var source          = event.target || event.srcElement;' ).
     lo_buf->add( '  var nextDiffContent = source.parentElement.nextElementSibling;' ).
@@ -39421,32 +39246,28 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  hide ? nextDiffContent.classList.add("nodisplay"): nextDiffContent.classList.remove("nodisplay");' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Add bottom margin, so that we can scroll to the top of the last file' ).
+    lo_buf->add( '// Lets the last file scroll to the top' ).
     lo_buf->add( 'function addMarginBottom() {' ).
     lo_buf->add( '  document.getElementsByTagName("body")[0].style.marginBottom = screen.height + "px";' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Diff Page Column Selection' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Diff Page Column Selection ===' ).
     lo_buf->add( '' ).
+    lo_buf->add( '// Select and copy one side of a diff' ).
+    lo_buf->add( '// (https://stackoverflow.com/questions/6619805/select-text-in-a-column-of-an-html-table)' ).
     lo_buf->add( 'function DiffColumnSelection() {' ).
     lo_buf->add( '  this.selectedColumnIdx = -1;' ).
     lo_buf->add( '  this.selectedTable     = null;' ).
-    lo_buf->add( '  //https://stackoverflow.com/questions/2749244/javascript-setinterval-and-this-solution' ).
     lo_buf->add( '  document.addEventListener("mousedown", this.mousedownEventListener.bind(this));' ).
     lo_buf->add( '  document.addEventListener("copy", this.copyEventListener.bind(this));' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
+    lo_buf->add( '// Mark the clicked side with a CSS class on the table' ).
     lo_buf->add( 'DiffColumnSelection.prototype.mousedownEventListener = function(e) {' ).
-    lo_buf->add( '  // Select text in a column of an HTML table and copy to clipboard (in DIFF view)' ).
-    lo_buf->add( '  // (https://stackoverflow.com/questions/6619805/select-text-in-a-column-of-an-html-table)' ).
-    lo_buf->add( '  // Process mousedown event for all TD elements -> apply CSS class at TABLE level.' ).
-    lo_buf->add( '  // (https://stackoverflow.com/questions/40956717/how-to-addeventlistener-to-multiple-elements-in-a-single-line)' ).
     lo_buf->add( '  var unifiedCodeColumnIdx = 3;' ).
     lo_buf->add( '  var range;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  if (e.button !== 0) return; // function is only valid for left button, not right button' ).
+    lo_buf->add( '  if (e.button !== 0) return; // left button only' ).
     lo_buf->add( '' ).
     lo_buf->add( '  var td = e.target;' ).
     lo_buf->add( '' ).
@@ -39460,14 +39281,13 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    table.classList.remove(isLeft ? "diff_select_right" : "diff_select_left");' ).
     lo_buf->add( '    table.classList.add(isLeft ? "diff_select_left" : "diff_select_right");' ).
     lo_buf->add( '' ).
-    lo_buf->add( '    // Remote-leading diffs swap the old/new cells while retaining their classes.' ).
-    lo_buf->add( '    // Use the actual position, which also accounts for the optional patch column.' ).
+    lo_buf->add( '    // Use the position, not the class: remote-first diffs swap the cells, and' ).
+    lo_buf->add( '    // there may be a patch column' ).
     lo_buf->add( '    var splitCodeColumnIdx = td.cellIndex;' ).
     lo_buf->add( '    if (window.getSelection() && this.selectedColumnIdx !== splitCodeColumnIdx) {' ).
-    lo_buf->add( '      // De-select to avoid effect of dragging selection in case the other column was first selected' ).
-    lo_buf->add( '      if (document.body.createTextRange) { // All IE but Edge' ).
-    lo_buf->add( '        // document.getSelection().removeAllRanges() may trigger error' ).
-    lo_buf->add( '        // so use this code which is equivalent but does not fail' ).
+    lo_buf->add( '      // Clear a selection made in the other column' ).
+    lo_buf->add( '      if (document.body.createTextRange) { // IE' ).
+    lo_buf->add( '        // removeAllRanges can fail on IE' ).
     lo_buf->add( '        // (https://stackoverflow.com/questions/22914075/javascript-error-800a025e-using-range-selector)' ).
     lo_buf->add( '        range = document.body.createTextRange();' ).
     lo_buf->add( '        range.collapse();' ).
@@ -39488,12 +39308,10 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
     lo_buf->add( 'DiffColumnSelection.prototype.copyEventListener = function(e) {' ).
-    lo_buf->add( '  // Select text in a column of an HTML table and copy to clipboard (in DIFF view)' ).
-    lo_buf->add( '  // (https://stackoverflow.com/questions/6619805/select-text-in-a-column-of-an-html-table)' ).
     lo_buf->add( '  if (e.defaultPrevented || !this.selectedTable || !this.selectedTable.contains(e.target)) return;' ).
     lo_buf->add( '  var text = this.getSelectedText();' ).
     lo_buf->add( '  if (text !== null) {' ).
-    lo_buf->add( '    // Use window.clipboardData instead of e.clipboardData' ).
+    lo_buf->add( '    // IE has window.clipboardData only' ).
     lo_buf->add( '    // (https://stackoverflow.com/questions/23470958/ie-10-copy-paste-issue)' ).
     lo_buf->add( '    var clipboardData = (e.clipboardData === undefined ? window.clipboardData : e.clipboardData);' ).
     lo_buf->add( '    if (!clipboardData || typeof clipboardData.setData !== "function") return;' ).
@@ -39505,15 +39323,13 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// IE''s contains() accepts only elements, but selection ranges usually start and end in text nodes.' ).
+    lo_buf->add( '// IE''s contains() takes only elements, selections start and end in text nodes' ).
     lo_buf->add( 'function containsNode(element, node) {' ).
     lo_buf->add( '  if (node && node.nodeType !== 1) node = node.parentNode;' ).
     lo_buf->add( '  return !!node && element.contains(node);' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
     lo_buf->add( 'DiffColumnSelection.prototype.getSelectedText = function() {' ).
-    lo_buf->add( '  // Select text in a column of an HTML table and copy to clipboard (in DIFF view)' ).
-    lo_buf->add( '  // (https://stackoverflow.com/questions/6619805/select-text-in-a-column-of-an-html-table)' ).
     lo_buf->add( '  if (!this.selectedTable || this.selectedColumnIdx < 0 || !window.getSelection) return null;' ).
     lo_buf->add( '  var sel   = window.getSelection();' ).
     lo_buf->add( '  if (!sel || !sel.rangeCount || sel.isCollapsed) return null;' ).
@@ -39532,15 +39348,14 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '      var cellIdx = (i === 0 ? 0 : realThis.selectedColumnIdx);' ).
     lo_buf->add( '      if (tr.cells.length > cellIdx) {' ).
     lo_buf->add( '        var tdSelected = tr.cells[cellIdx];' ).
-    lo_buf->add( '        // decide which side to copy based on first line of selection' ).
+    lo_buf->add( '        // The first row decides the side' ).
     lo_buf->add( '        if (i === 0) {' ).
     lo_buf->add( '          copySide = (tdSelected.classList.contains("new") ? "new" : "old" );' ).
     lo_buf->add( '        }' ).
-    lo_buf->add( '        // copy is interesting only for one side of code, do not copy lines which exist on other side' ).
+    lo_buf->add( '        // Skip lines that exist only on the other side' ).
     lo_buf->add( '        if (i === 0 || copySide === "new" && !tdSelected.classList.contains("old") || copySide === "old" && !tdSelected.classList.contains("new")) {' ).
     lo_buf->add( '          text += newline + tdSelected.textContent;' ).
-    lo_buf->add( '          // special processing for TD tag which sometimes contains newline' ).
-    lo_buf->add( '          // (expl: /src/ui/zabapgit_js_common.w3mi.data.js) so do not add newline again in that case.' ).
+    lo_buf->add( '          // Some cells end with a newline already' ).
     lo_buf->add( '          var lastChar = tdSelected.textContent[tdSelected.textContent.length - 1];' ).
     lo_buf->add( '          if (lastChar === "\n") newline = "";' ).
     lo_buf->add( '          else newline = "\n";' ).
@@ -39551,27 +39366,22 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return text;' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Display Helper' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Display Helper ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Toggle display of changelog (news) and message popups' ).
+    lo_buf->add( '// Show or hide popups such as the changelog' ).
     lo_buf->add( 'function toggleDisplay(divId) {' ).
     lo_buf->add( '  var div = document.getElementById(divId);' ).
     lo_buf->add( '' ).
     lo_buf->add( '  if (div) div.style.display = (div.style.display) ? "" : "none";' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Keyboard Navigation' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Keyboard Navigation in Menus ===' ).
     lo_buf->add( '' ).
     lo_buf->add( 'function KeyNavigation() { }' ).
     lo_buf->add( '' ).
     lo_buf->add( 'KeyNavigation.prototype.onkeydown = function(event) {' ).
     lo_buf->add( '  if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // navigate with arrows through list items and support pressing links with enter and space' ).
     lo_buf->add( '  var isHandled = false;' ).
     lo_buf->add( '  if (event.key === "Enter" || event.key === " ") {' ).
     lo_buf->add( '    isHandled = this.onEnterOrSpace();' ).
@@ -39617,7 +39427,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( 'KeyNavigation.prototype.onBackspace = function() {' ).
     lo_buf->add( '  var activeElement = document.activeElement;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Detect opened subsequent dropdown' ).
+    lo_buf->add( '  // In an open dropdown: close it' ).
     lo_buf->add( '  if (activeElement.nodeName === "A"' ).
     lo_buf->add( '    && activeElement.parentElement' ).
     lo_buf->add( '    && activeElement.parentElement.nodeName === "LI"' ).
@@ -39625,7 +39435,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    return this.closeDropdown(activeElement.parentElement);' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Detect opened parent dropdown' ).
+    lo_buf->add( '  // In an item of an open dropdown: close the parent' ).
     lo_buf->add( '  if (activeElement.nodeName === "A"' ).
     lo_buf->add( '    && activeElement.parentElement' ).
     lo_buf->add( '    && activeElement.parentElement.nodeName === "LI"' ).
@@ -39641,11 +39451,11 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( 'KeyNavigation.prototype.onArrowDown = function() {' ).
     lo_buf->add( '  var activeElement = document.activeElement;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Start of dropdown list: LI > selected A :: UL > LI > A' ).
+    lo_buf->add( '  // From an open dropdown to its first item' ).
     lo_buf->add( '  if (activeElement.nodeName === "A"' ).
     lo_buf->add( '    && activeElement.parentElement' ).
     lo_buf->add( '    && activeElement.parentElement.nodeName === "LI"' ).
-    lo_buf->add( '    && activeElement.parentElement.classList.contains("force-nav-hover") // opened dropdown' ).
+    lo_buf->add( '    && activeElement.parentElement.classList.contains("force-nav-hover")' ).
     lo_buf->add( '    && activeElement.nextElementSibling' ).
     lo_buf->add( '    && activeElement.nextElementSibling.nodeName === "UL"' ).
     lo_buf->add( '    && activeElement.nextElementSibling.firstElementChild' ).
@@ -39653,7 +39463,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    return this.focusListItem(activeElement.nextElementSibling.firstElementChild);' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Next item of dropdown list: ( LI > selected A ) :: LI > A' ).
+    lo_buf->add( '  // To the next item' ).
     lo_buf->add( '  if (activeElement.nodeName === "A"' ).
     lo_buf->add( '    && activeElement.parentElement' ).
     lo_buf->add( '    && activeElement.parentElement.nodeName === "LI"' ).
@@ -39666,7 +39476,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( 'KeyNavigation.prototype.onArrowUp = function() {' ).
     lo_buf->add( '  var activeElement = document.activeElement;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Prev item of dropdown list: ( LI > selected A ) <:: LI > A' ).
+    lo_buf->add( '  // To the previous item' ).
     lo_buf->add( '  if (activeElement.nodeName === "A"' ).
     lo_buf->add( '    && activeElement.parentElement' ).
     lo_buf->add( '    && activeElement.parentElement.nodeName === "LI"' ).
@@ -39680,8 +39490,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return this.onkeydown.bind(this);' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// this function enables the navigation with arrows through list items (li)' ).
-    lo_buf->add( '// e.g. in dropdown menus' ).
     lo_buf->add( 'function enableArrowListNavigation() {' ).
     lo_buf->add( '  gKeyboard.on("keydown", gKeyboard.order.menus, new KeyNavigation().getHandler());' ).
     lo_buf->add( '}' ).
@@ -39691,11 +39499,9 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return !radio.disabled && !(label && label.style && label.style.display === "none");' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Picklists hide their radio buttons behind labels, so native radio keyboard' ).
-    lo_buf->add( '// navigation cannot reach them. Move the checked state without clicking: a' ).
-    lo_buf->add( '// selection must never submit the form until the user chooses it.' ).
-    lo_buf->add( '// The selected entry has the focus, Ctrl+F goes to the search field. That one' ).
-    lo_buf->add( '// keeps the focus while the arrow keys move the selection.' ).
+    lo_buf->add( '// Picklists hide their radio buttons, so the browser''s keyboard navigation does' ).
+    lo_buf->add( '// not reach them. Arrows move the selection without clicking, since a click' ).
+    lo_buf->add( '// could submit. Ctrl+F goes to the search field, which keeps the focus.' ).
     lo_buf->add( '// eslint-disable-next-line no-unused-vars' ).
     lo_buf->add( 'function enablePicklistNavigation() {' ).
     lo_buf->add( '  var picklist = document.querySelector(".picklist");' ).
@@ -39703,8 +39509,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  var radios = picklist.querySelectorAll(''input[type="radio"]'');' ).
     lo_buf->add( '  if (!radios.length) return;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // The list is one Tab stop. Arrows move within it; Tab goes to Choose' ).
-    lo_buf->add( '  // and Back instead of visiting every entry.' ).
+    lo_buf->add( '  // The list is one Tab stop, arrows move within it' ).
     lo_buf->add( '  function updateTabStop(selected) {' ).
     lo_buf->add( '    for (var i = 0; i < radios.length; i++) {' ).
     lo_buf->add( '      radios[i].nextElementSibling.setAttribute("tabindex", radios[i] === selected ? "0" : "-1");' ).
@@ -39720,7 +39525,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  var noMatch    = document.getElementById("picklist-no-match");' ).
     lo_buf->add( '  var lastQuery  = search ? search.value : "";' ).
     lo_buf->add( '  var sizeLocked = false;' ).
-    lo_buf->add( '  // Snapshot the label texts before link hints can append hint codes into them' ).
+    lo_buf->add( '  // Before link hints add their codes to the labels' ).
     lo_buf->add( '  var texts = [];' ).
     lo_buf->add( '  for (var t = 0; t < radios.length; t++) {' ).
     lo_buf->add( '    texts.push(radios[t].nextElementSibling.textContent.toLowerCase());' ).
@@ -39733,8 +39538,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    return false;' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Show the entries containing all words of the search, in any order. The first' ).
-    lo_buf->add( '  // one gets selected: an entry which is not visible must never be chosen.' ).
+    lo_buf->add( '  // Show entries with all search words. Select the first, so a hidden entry' ).
+    lo_buf->add( '  // is never chosen.' ).
     lo_buf->add( '  function applySearch() {' ).
     lo_buf->add( '    if (search.value === lastQuery) return;' ).
     lo_buf->add( '    lastQuery = search.value;' ).
@@ -39746,8 +39551,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '      while (list !== picklist && !list.classList.contains("radio-container")) list = list.parentNode;' ).
     lo_buf->add( '      list.style.boxSizing = "border-box";' ).
     lo_buf->add( '      list.style.minWidth  = list.offsetWidth + "px";' ).
-    lo_buf->add( '      // Keep the height inside a centered popup so it does not jump while typing,' ).
-    lo_buf->add( '      // capped to the viewport so long lists do not leave the buttons off-screen.' ).
+    lo_buf->add( '      // Keep the popup height while typing, but within the viewport so the' ).
+    lo_buf->add( '      // buttons stay visible' ).
     lo_buf->add( '      var modal = document.getElementById("modal");' ).
     lo_buf->add( '      if (modal && modal.contains(picklist)) {' ).
     lo_buf->add( '        var viewport    = window.innerHeight || document.documentElement.clientHeight;' ).
@@ -39779,8 +39584,9 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    if (initial) initial.nextElementSibling.focus();' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Capture before the WebGUI command handler and for non-bubbling clicks' ).
-    lo_buf->add( '  // from link hints. Enter acts on the focused label, so keep it in sync.' ).
+    lo_buf->add( '  // Capture phase: runs before the WebGUI command handler and also gets the' ).
+    lo_buf->add( '  // non-bubbling clicks of link hints. Keep the focus on the selected label' ).
+    lo_buf->add( '  // for Enter.' ).
     lo_buf->add( '  var main = picklist.querySelector(".main");' ).
     lo_buf->add( '  picklist.addEventListener("click", function(event) {' ).
     lo_buf->add( '    if (search && main && main.contains(event.target) && !hasSelection()) {' ).
@@ -39805,14 +39611,14 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    if (modal && !modal.contains(picklist)) return;' ).
     lo_buf->add( '    if (event.ctrlKey) {' ).
     lo_buf->add( '      if (search && (event.key === "f" || event.key === "F")) {' ).
-    lo_buf->add( '        event.preventDefault(); // instead of the search of the browser' ).
+    lo_buf->add( '        event.preventDefault(); // not the browser''s search' ).
     lo_buf->add( '        search.focus();' ).
     lo_buf->add( '        search.select();' ).
     lo_buf->add( '      }' ).
     lo_buf->add( '      return;' ).
     lo_buf->add( '    }' ).
-    lo_buf->add( '    // In-page picklists may open while the focus is still on the page behind' ).
-    lo_buf->add( '    // them. Editing fields and other controls keep their own keys.' ).
+    lo_buf->add( '    // The focus may still be on the page behind. Fields and buttons keep' ).
+    lo_buf->add( '    // their keys.' ).
     lo_buf->add( '    var isSearching = Boolean(search) && active === search;' ).
     lo_buf->add( '    if (!isSearching && gKeyboard.isTakenByField(active, true) || active && active.nodeName === "BUTTON") return;' ).
     lo_buf->add( '    if (active && active.nodeName !== "BODY" && !picklist.contains(active) && !modal) return;' ).
@@ -39845,9 +39651,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '      focusedRadio.checked = true;' ).
     lo_buf->add( '      updateTabStop(focusedRadio);' ).
     lo_buf->add( '      event.preventDefault();' ).
-    lo_buf->add( '      // WebGUI renders Choose as a link that submits the form payload;' ).
-    lo_buf->add( '      // desktop controls render it as a submit input. Click the rendered' ).
-    lo_buf->add( '      // command so both use the same routing as a mouse click.' ).
+    lo_buf->add( '      // Click Choose (a link on WebGUI, a submit button elsewhere) to route' ).
+    lo_buf->add( '      // like a mouse click' ).
     lo_buf->add( '      if (!event.repeat) picklist.querySelector(".main").click();' ).
     lo_buf->add( '    } else if (event.key === " " && active && active.nodeName === "LABEL") {' ).
     lo_buf->add( '      event.preventDefault();' ).
@@ -39856,23 +39661,20 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  });' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Link Hints (Vimium-like)' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Link Hints (Vimium-like) ===' ).
     lo_buf->add( '' ).
     lo_buf->add( 'function LinkHints(linkHintHotKey) {' ).
     lo_buf->add( '  this.linkHintHotKey    = linkHintHotKey;' ).
     lo_buf->add( '  this.areHintsDisplayed = false;' ).
-    lo_buf->add( '  this.pendingPath       = ""; // already typed code prefix' ).
-    lo_buf->add( '  this.hintsMap          = null; // deployed on each activation, the DOM changes after load' ).
+    lo_buf->add( '  this.pendingPath       = ""; // code typed so far' ).
+    lo_buf->add( '  this.hintsMap          = null;' ).
     lo_buf->add( '  this.activatedDropdown = null;' ).
     lo_buf->add( '  this.yankModeActive    = false;' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
     lo_buf->add( 'LinkHints.prototype.getHintStartValue = function(targetsCount) {' ).
-    lo_buf->add( '  // e.g. if we have 89 tooltips we start from 10' ).
-    lo_buf->add( '  //      if we have 90 tooltips we start from 100' ).
-    lo_buf->add( '  //      if we have 900 tooltips we start from 1000' ).
+    lo_buf->add( '  // All codes have the same length, so none is the prefix of another:' ).
+    lo_buf->add( '  // 89 targets start at 10, 90 at 100, 900 at 1000' ).
     lo_buf->add( '  var' ).
     lo_buf->add( '    baseLength          = Math.pow(10, targetsCount.toString().length - 1),' ).
     lo_buf->add( '    maxHintStringLength = (targetsCount + baseLength).toString().length;' ).
@@ -39886,9 +39688,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
     lo_buf->add( 'LinkHints.prototype.deployHintContainers = function() {' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '  // The page behind an open modal is not interactive. Scope hint discovery' ).
-    lo_buf->add( '  // to the modal, including numbering and copy-mode targets.' ).
+    lo_buf->add( '  // The page behind an open popup is not interactive' ).
     lo_buf->add( '  var root        = document.getElementById("modal") || document;' ).
     lo_buf->add( '  var hintTargets = root.querySelectorAll("a, input, textarea, i");' ).
     lo_buf->add( '  var codeCounter = this.getHintStartValue(hintTargets.length);' ).
@@ -39898,7 +39698,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  //   <span class="pending">12</span><span>3</span>' ).
     lo_buf->add( '  // </span>' ).
     lo_buf->add( '  for (var i = 0, N = hintTargets.length; i < N; i++) {' ).
-    lo_buf->add( '    // skip hidden fields and picklist radios whose label was filtered out' ).
+    lo_buf->add( '    // Also picklist entries hidden by the search' ).
     lo_buf->add( '    if (hintTargets[i].type === "hidden" || this.isDisabled(hintTargets[i])) {' ).
     lo_buf->add( '      continue;' ).
     lo_buf->add( '    }' ).
@@ -39929,21 +39729,18 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '      continue;' ).
     lo_buf->add( '    }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '    hint.container.classList.add("nodisplay"); // hide by default' ).
-    lo_buf->add( '    hint.container.dataset.code = codeCounter.toString(); // not really needed, more for debug' ).
+    lo_buf->add( '    hint.container.classList.add("nodisplay");' ).
+    lo_buf->add( '    hint.container.dataset.code = codeCounter.toString(); // for debugging' ).
     lo_buf->add( '' ).
     lo_buf->add( '    if (hintTargets[i].nodeName === "INPUT" || hintTargets[i].nodeName === "TEXTAREA") {' ).
-    lo_buf->add( '      // does not work if inside the input node' ).
+    lo_buf->add( '      // An input cannot contain the hint: put it into the label or after' ).
     lo_buf->add( '      if (hintTargets[i].type === "checkbox" || hintTargets[i].type === "radio") {' ).
     lo_buf->add( '        if (hintTargets[i].nextElementSibling && hintTargets[i].nextElementSibling.nodeName === "LABEL") {' ).
-    lo_buf->add( '          // insert at end of label' ).
     lo_buf->add( '          hintTargets[i].nextElementSibling.appendChild(hint.container);' ).
     lo_buf->add( '        } else {' ).
-    lo_buf->add( '          // inserting right after' ).
     lo_buf->add( '          hintTargets[i].insertAdjacentElement("afterend", hint.container);' ).
     lo_buf->add( '        }' ).
     lo_buf->add( '      } else {' ).
-    lo_buf->add( '        // inserting right after' ).
     lo_buf->add( '        hintTargets[i].insertAdjacentElement("afterend", hint.container);' ).
     lo_buf->add( '      }' ).
     lo_buf->add( '    } else {' ).
@@ -39979,30 +39776,25 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
     lo_buf->add( '  if (event.key === this.linkHintHotKey) {' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '    // on user hide hints, close an opened dropdown too' ).
     lo_buf->add( '    if (this.areHintsDisplayed && this.activatedDropdown) this.closeActivatedDropdown();' ).
     lo_buf->add( '    if (this.areHintsDisplayed) this.yankModeActive = false;' ).
     lo_buf->add( '' ).
     lo_buf->add( '    this.pendingPath = "";' ).
     lo_buf->add( '    if (!this.areHintsDisplayed) {' ).
-    lo_buf->add( '      // redeploy on each activation to catch links created or rewritten' ).
-    lo_buf->add( '      // after page load (e.g. stage table commands, filtered file names)' ).
+    lo_buf->add( '      // Again on every activation: links change after load (e.g. stage table)' ).
     lo_buf->add( '      this.removeHintContainers();' ).
     lo_buf->add( '      this.hintsMap = this.deployHintContainers();' ).
     lo_buf->add( '    }' ).
     lo_buf->add( '    this.displayHints(!this.areHintsDisplayed);' ).
     lo_buf->add( '' ).
     lo_buf->add( '  } else if (this.areHintsDisplayed) {' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '    // the user tries to reach a hint - the key is consumed here, so page' ).
-    lo_buf->add( '    // shortcuts listening after us must not act on it as well' ).
+    lo_buf->add( '    // Page shortcuts after us skip the key' ).
     lo_buf->add( '    event.preventDefault();' ).
     lo_buf->add( '    this.pendingPath += event.key;' ).
     lo_buf->add( '' ).
     lo_buf->add( '    var hint = this.hintsMap[this.pendingPath];' ).
     lo_buf->add( '' ).
-    lo_buf->add( '    if (hint) { // we are there, we have a fully specified tooltip. Let us activate or yank it' ).
+    lo_buf->add( '    if (hint) {' ).
     lo_buf->add( '      this.displayHints(false);' ).
     lo_buf->add( '      if (this.yankModeActive) {' ).
     lo_buf->add( '        var yankText = this.getYankText(hint.parent);' ).
@@ -40013,8 +39805,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '        this.hintActivate(hint);' ).
     lo_buf->add( '      }' ).
     lo_buf->add( '    } else {' ).
-    lo_buf->add( '      // we are not there yet, but let us filter the link so that only' ).
-    lo_buf->add( '      // the partially matched are shown' ).
+    lo_buf->add( '      // Show only the hints that still match' ).
     lo_buf->add( '      var visibleHints = this.filterHints();' ).
     lo_buf->add( '      if (!visibleHints) {' ).
     lo_buf->add( '        this.displayHints(false);' ).
@@ -40025,10 +39816,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// The text a yanked hint copies: what the element shows. A field shows its' ).
-    lo_buf->add( '// value and has no child nodes at all; a link can start with an icon, so its' ).
-    lo_buf->add( '// first child is not necessarily its text; an icon-only element falls back to' ).
-    lo_buf->add( '// its tooltip.' ).
+    lo_buf->add( '// What the element shows: a field''s value, a link''s text, or an icon''s tooltip' ).
     lo_buf->add( 'LinkHints.prototype.getYankText = function(element) {' ).
     lo_buf->add( '  if (element.nodeName === "INPUT" || element.nodeName === "TEXTAREA") {' ).
     lo_buf->add( '    return element.value || "";' ).
@@ -40042,14 +39830,12 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  this.activatedDropdown = null;' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Are hints displayed, i.e. is the user typing a hint code? Page shortcuts' ).
-    lo_buf->add( '// registered before the link hints cannot rely on the key being marked as' ).
-    lo_buf->add( '// consumed. A page has at most one LinkHints instance (activateLinkHints).' ).
+    lo_buf->add( '// For listeners that cannot rely on preventDefault: Escape runs before the' ).
+    lo_buf->add( '// link hints, and the hint key itself is not prevented. One instance per page.' ).
     lo_buf->add( 'LinkHints.areHintsDisplayed = false;' ).
     lo_buf->add( 'LinkHints.instance          = null;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Hide the hints as pressing the hint key again does, and drop what a hint code' ).
-    lo_buf->add( '// typed so far, the yank mode and a dropdown the hints opened.' ).
+    lo_buf->add( '// Like pressing the hint key again' ).
     lo_buf->add( 'LinkHints.prototype.hide = function() {' ).
     lo_buf->add( '  if (!this.areHintsDisplayed) return;' ).
     lo_buf->add( '  if (this.activatedDropdown) this.closeActivatedDropdown();' ).
@@ -40078,12 +39864,11 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  if (this.isDisabled(hint.parent)) return;' ).
     lo_buf->add( '' ).
     lo_buf->add( '  if (hint.parent.nodeName === "A"' ).
-    lo_buf->add( '    // hint.parent.href doesn`t have a # at the end while accessing dropdowns the first time.' ).
-    lo_buf->add( '    // Seems like a idiosyncrasy of SAP GUI`s IE. So let`s ignore the last character.' ).
-    lo_buf->add( '    && (hint.parent.href.substr(0, hint.parent.href.length - 1) === document.location.href)// href is #' ).
-    lo_buf->add( '    && !hint.parent.onclick // no handler' ).
+    lo_buf->add( '    // A dropdown: href="#", no handler, in a list item. The IE control' ).
+    lo_buf->add( '    // sometimes drops the "#", so ignore the last character.' ).
+    lo_buf->add( '    && (hint.parent.href.substr(0, hint.parent.href.length - 1) === document.location.href)' ).
+    lo_buf->add( '    && !hint.parent.onclick' ).
     lo_buf->add( '    && hint.parent.parentElement && hint.parent.parentElement.nodeName === "LI") {' ).
-    lo_buf->add( '    // probably it is a dropdown ...' ).
     lo_buf->add( '    this.activatedDropdown = hint.parent.parentElement;' ).
     lo_buf->add( '    this.activatedDropdown.classList.toggle("force-nav-hover");' ).
     lo_buf->add( '    hint.parent.focus();' ).
@@ -40105,7 +39890,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  var checked = hint.parent.checked;' ).
     lo_buf->add( '  this.triggerClickHandler(hint.parent.parentElement);' ).
     lo_buf->add( '  if (checked === hint.parent.checked) {' ).
-    lo_buf->add( '    // fallback if no handler is registered' ).
+    lo_buf->add( '    // No handler toggled it' ).
     lo_buf->add( '    hint.parent.checked = !hint.parent.checked;' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
@@ -40115,8 +39900,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
     lo_buf->add( 'LinkHints.prototype.triggerClickHandler = function(el) {' ).
-    lo_buf->add( '  // ensures that onclick handler is executed' ).
-    lo_buf->add( '  // https://stackoverflow.com/questions/41981509/trigger-an-event-when-a-checkbox-is-changed-programmatically-via-javascript' ).
+    lo_buf->add( '  // Runs the onclick handler' ).
+    lo_buf->add( '  // (https://stackoverflow.com/questions/41981509/trigger-an-event-when-a-checkbox-is-changed-programmatically-via-javascript)' ).
     lo_buf->add( '  var event = document.createEvent("HTMLEvents");' ).
     lo_buf->add( '  event.initEvent("click", false, true);' ).
     lo_buf->add( '  el.dispatchEvent(event);' ).
@@ -40129,7 +39914,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    if (i.toString().startsWith(this.pendingPath)) {' ).
     lo_buf->add( '      hint.pendingSpan.innerText   = this.pendingPath;' ).
     lo_buf->add( '      hint.remainingSpan.innerText = hint.code.substring(this.pendingPath.length);' ).
-    lo_buf->add( '      // hint.container.classList.remove("nodisplay"); // for backspace' ).
     lo_buf->add( '      visibleHints++;' ).
     lo_buf->add( '    } else {' ).
     lo_buf->add( '      hint.container.classList.add("nodisplay");' ).
@@ -40138,8 +39922,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  return visibleHints;' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Text content of an element without the codes of the link hints injected' ).
-    lo_buf->add( '// into it (deployHintContainers appends them to links, their labels included)' ).
+    lo_buf->add( '// Text without the link hint codes added to links and labels' ).
     lo_buf->add( 'function getTextWithoutLinkHints(element) {' ).
     lo_buf->add( '  var clone = element.cloneNode(true);' ).
     lo_buf->add( '  var hints = clone.querySelectorAll("span.link-hint");' ).
@@ -40157,16 +39940,10 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  closeOverlaysOnEscape();' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Escape closes what the page itself opened: the command palettes and the link' ).
-    lo_buf->add( '// hints (on keydown: the link hints listen to keypress, which Chrome and Edge do' ).
-    lo_buf->add( '// not send for Escape). On the Edge control and on WebGUI only: SAP GUI for Java' ).
-    lo_buf->add( '// takes Escape itself whatever the page does with it, and leaves the page. Not' ).
-    lo_buf->add( '// on the IE control, where this was never tried.' ).
-    lo_buf->add( '//' ).
-    lo_buf->add( '// keypress and keyup of that press are cancelled as well: on the Edge control,' ).
-    lo_buf->add( '// an Escape keyup that reaches SAP GUI leaves abapGit.' ).
-    lo_buf->add( '//' ).
-    lo_buf->add( '// Registered by the link hints and by every palette, so once per page.' ).
+    lo_buf->add( '// Escape closes the command palettes and link hints. On keydown, as Chrome' ).
+    lo_buf->add( '// and Edge send no keypress for Escape. Only on Edge and WebGUI: SAP GUI for Java leaves' ).
+    lo_buf->add( '// the page on Escape anyway, and IE was never tried. Cancel keyup too: on Edge' ).
+    lo_buf->add( '// it would leave abapGit. Called by link hints and every palette, runs once.' ).
     lo_buf->add( 'var gOverlaysCloseOnEscape = false;' ).
     lo_buf->add( '' ).
     lo_buf->add( 'function closeOverlaysOnEscape() {' ).
@@ -40198,70 +39975,55 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  });' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Hotkeys' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Hotkeys ===' ).
     lo_buf->add( '' ).
+    lo_buf->add( '// oKeyMap from the backend: key -> action' ).
     lo_buf->add( 'function Hotkeys(oKeyMap) {' ).
     lo_buf->add( '  this.oKeyMap = oKeyMap || {};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // these are the hotkeys provided by the backend' ).
     lo_buf->add( '  Object.keys(this.oKeyMap).forEach(function(sKey) {' ).
-    lo_buf->add( '' ).
     lo_buf->add( '    var action = this.oKeyMap[sKey];' ).
     lo_buf->add( '' ).
-    lo_buf->add( '    // add a tooltip/title with the hotkey, currently only sapevents are supported' ).
+    lo_buf->add( '    // Tooltip with the key (sapevents only)' ).
     lo_buf->add( '    findHotkeyElements(action).forEach(function(elAnchor) {' ).
     lo_buf->add( '      elAnchor.title = elAnchor.title + " [" + Hotkeys.formatKeyForDisplay(sKey) + "]";' ).
     lo_buf->add( '    });' ).
     lo_buf->add( '' ).
-    lo_buf->add( '    // We replace the actions with callback functions to unify' ).
-    lo_buf->add( '    // the hotkey execution' ).
+    lo_buf->add( '    // The action is a method of Hotkeys, of the page helper, a global' ).
+    lo_buf->add( '    // function or a sapevent on the page' ).
     lo_buf->add( '    this.oKeyMap[sKey] = function(oEvent) {' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '      // The helper object of the page, if it has one: the diff, stage and' ).
-    lo_buf->add( '      // repository overview pages create it as gHelper' ).
+    lo_buf->add( '      // Created as gHelper by the diff, stage and repo overview pages' ).
     lo_buf->add( '      var pageHelper = (window.gHelper || {});' ).
     lo_buf->add( '' ).
-    lo_buf->add( '      // We have either a js function on this' ).
     lo_buf->add( '      if (this[action]) {' ).
     lo_buf->add( '        this[action].call(this);' ).
     lo_buf->add( '        return;' ).
     lo_buf->add( '      }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '      // Or a method of the page helper (e.g. submitCommit on the stage page)' ).
     lo_buf->add( '      if (pageHelper[action]) {' ).
     lo_buf->add( '        pageHelper[action].call(pageHelper);' ).
     lo_buf->add( '        return;' ).
     lo_buf->add( '      }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '      // Or a global function' ).
     lo_buf->add( '      if (window[action] && typeof (window[action]) === "function") {' ).
     lo_buf->add( '        window[action].call(this);' ).
     lo_buf->add( '        return;' ).
     lo_buf->add( '      }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '      // Or a SAP event element (anchor / submit input) rendered on the page.' ).
-    lo_buf->add( '      // Click it so the browser control routes the event: on WebGUI ITS has' ).
-    lo_buf->add( '      // rewritten the href/formaction, so we must trigger the real element' ).
-    lo_buf->add( '      // rather than rebuild the sapevent URL. Clicking also preserves any' ).
-    lo_buf->add( '      // getdata the element carries (e.g. "...?key=<repo>").' ).
+    lo_buf->add( '      // Click it: on WebGUI only the element knows the ITS routing, and the' ).
+    lo_buf->add( '      // click keeps parameters such as "?key=<repo>"' ).
     lo_buf->add( '      var elSapEvent = findSapEventElement(action);' ).
     lo_buf->add( '      if (elSapEvent) {' ).
-    lo_buf->add( '        // An action hidden for the selected repository must not run by hotkey either' ).
     lo_buf->add( '        if (isActionLinkEnabled(elSapEvent)) clickSapEvent(elSapEvent);' ).
     lo_buf->add( '        oEvent.preventDefault();' ).
     lo_buf->add( '        return;' ).
     lo_buf->add( '      }' ).
-    lo_buf->add( '' ).
     lo_buf->add( '    };' ).
-    lo_buf->add( '' ).
     lo_buf->add( '  }.bind(this));' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// The elements which get the hotkey as tooltip. An action link of the repository' ).
-    lo_buf->add( '// overview acts on the selected repository, so links with the same action in the' ).
-    lo_buf->add( '// table rows (e.g. the branch name) are not what the hotkey triggers.' ).
+    lo_buf->add( '// The elements that get the key as tooltip. On the repo overview the hotkey' ).
+    lo_buf->add( '// runs the action link, not row links with the same action.' ).
     lo_buf->add( 'function findHotkeyElements(action) {' ).
     lo_buf->add( '  var elements = findSapEventElements(action);' ).
     lo_buf->add( '  var target   = findSapEventElement(action);' ).
@@ -40283,8 +40045,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
     lo_buf->add( '  var sKey = oEvent.key || String.fromCharCode(oEvent.keyCode);' ).
-    lo_buf->add( '  // Ctrl+Shift+Enter submits a patch even while editing its comment or body. Handle' ).
-    lo_buf->add( '  // it on keydown only: some controls also emit keypress, causing two submits.' ).
+    lo_buf->add( '  // Ctrl+Shift+Enter submits even while typing the commit message. Only on' ).
+    lo_buf->add( '  // keydown: some controls also send keypress, which would submit twice.' ).
     lo_buf->add( '  if (oEvent.ctrlKey) {' ).
     lo_buf->add( '    if (sKey !== "Enter" || !oEvent.shiftKey || oEvent.type !== "keydown" || oEvent.repeat) return;' ).
     lo_buf->add( '    if (CommandPalette.isVisible()) return;' ).
@@ -40303,8 +40065,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// ctrl-modified keys are denoted with a leading "^" (e.g. "^p"), spell it out for the help sheet' ).
-    lo_buf->add( '// an array of keys means "any of them" and is displayed as "F1 / ctrl+p"' ).
+    lo_buf->add( '// "^p" is shown as "Ctrl+p", ["F1", "^p"] as "F1 / Ctrl+p"' ).
     lo_buf->add( 'Hotkeys.formatKeyForDisplay = function(key) {' ).
     lo_buf->add( '  if (Array.isArray(key)) {' ).
     lo_buf->add( '    return key.map(function(singleKey) { return Hotkeys.formatKeyForDisplay(singleKey) }).join(" / ");' ).
@@ -40344,31 +40105,13 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  setTimeout(function() { toggleDisplay("hotkeys-hint") }, 5000);' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Patch Logic (git add -p)' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Patch (git add -p) ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/*' ).
-    lo_buf->add( '  We have three type of cascading checkboxes.' ).
-    lo_buf->add( '  Which means that by clicking a file or section checkbox all corresponding line checkboxes are checked.' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '  The id of the checkbox indicates its semantics and its membership.' ).
-    lo_buf->add( '*/' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '/*' ).
-    lo_buf->add( '  1) file links' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '      example id of file link' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '      patch_file_zcl_abapgit_user_exit.clas.abap' ).
-    lo_buf->add( '      \________/ \_____________________________/' ).
-    lo_buf->add( '          |                   |' ).
-    lo_buf->add( '          |                   |____ file name' ).
-    lo_buf->add( '          |' ).
-    lo_buf->add( '          |' ).
-    lo_buf->add( '          |' ).
-    lo_buf->add( '      constant prefix' ).
-    lo_buf->add( '*/' ).
+    lo_buf->add( '// A file checkbox sets all its sections and lines, a section all its lines.' ).
+    lo_buf->add( '// The ids:' ).
+    lo_buf->add( '//   patch_file_<file>                    patch_file_zcl_foo.clas.abap' ).
+    lo_buf->add( '//   patch_section_<file>_<section>       patch_section_zcl_foo.clas.abap_1' ).
+    lo_buf->add( '//   patch_line_<file>_<section>_<line>   patch_line_zcl_foo.clas.abap_1_25' ).
     lo_buf->add( '' ).
     lo_buf->add( 'function PatchFile(sId) {' ).
     lo_buf->add( '  var oRegex = new RegExp("(" + this.ID + ")_(.*$)");' ).
@@ -40381,21 +40124,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '' ).
     lo_buf->add( 'PatchFile.prototype.ID = "patch_file";' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/*' ).
-    lo_buf->add( '  2) section links within a file' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '      example id of section link' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '      patch_section_zcl_abapgit_user_exit.clas.abap_1' ).
-    lo_buf->add( '      \___________/ \_____________________________/ ^' ).
-    lo_buf->add( '            |                   |                   |' ).
-    lo_buf->add( '            |               file name               |' ).
-    lo_buf->add( '            |                                       |' ).
-    lo_buf->add( '            |                                       ------ section' ).
-    lo_buf->add( '            |' ).
-    lo_buf->add( '      constant prefix' ).
-    lo_buf->add( '*/' ).
-    lo_buf->add( '' ).
     lo_buf->add( 'function PatchSection(sId) {' ).
     lo_buf->add( '  var oRegex = new RegExp("(" + this.ID + ")_(.*)_(\\d+$)");' ).
     lo_buf->add( '  var oMatch = sId.match(oRegex);' ).
@@ -40407,22 +40135,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
     lo_buf->add( 'PatchSection.prototype.ID = "patch_section";' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '/*' ).
-    lo_buf->add( '  3) line links within a section' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '      example id of line link' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '      patch_line_zcl_abapgit_user_exit.clas.abap_1_25' ).
-    lo_buf->add( '      \________/ \_____________________________/ ^  ^' ).
-    lo_buf->add( '            ^                  ^                 |  |' ).
-    lo_buf->add( '            |                  |                 |  ------- line number' ).
-    lo_buf->add( '            |               file name            |' ).
-    lo_buf->add( '            |                                 section' ).
-    lo_buf->add( '            |' ).
-    lo_buf->add( '            |' ).
-    lo_buf->add( '      constant prefix' ).
-    lo_buf->add( '*/' ).
     lo_buf->add( '' ).
     lo_buf->add( 'function PatchLine() { }' ).
     lo_buf->add( '' ).
@@ -40506,8 +40218,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( 'Patch.prototype.getToggledCheckbox = function(oEvent) {' ).
     lo_buf->add( '  var elCheckbox;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // We have either an input element or any element with input child' ).
-    lo_buf->add( '  // in the latter case we have to toggle the checkbox manually' ).
+    lo_buf->add( '  // A click next to the checkbox does not toggle it' ).
     lo_buf->add( '  if (oEvent.srcElement.nodeName === "INPUT") {' ).
     lo_buf->add( '    elCheckbox = oEvent.srcElement;' ).
     lo_buf->add( '  } else {' ).
@@ -40566,7 +40277,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    el.addEventListener("click", memorizeScrollPosition(this.submitPatch.bind(this, el.id)).bind(this));' ).
     lo_buf->add( '  }.bind(this));' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // for hotkeys' ).
+    lo_buf->add( '  // For the hotkeys' ).
     lo_buf->add( '  window.stagePatch = function() {' ).
     lo_buf->add( '    this.submitPatch(this.ACTION.PATCH_STAGE);' ).
     lo_buf->add( '  }.bind(this);' ).
@@ -40581,7 +40292,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
     lo_buf->add( 'Patch.prototype.submitPatch = function(action) {' ).
-    lo_buf->add( '  // Collect add and remove info and submit to backend' ).
     lo_buf->add( '  var aAddPatch    = this.collectElementsForCheckboxId(PatchLine.prototype.ID, true);' ).
     lo_buf->add( '  var aRemovePatch = this.collectElementsForCheckboxId(PatchLine.prototype.ID, false);' ).
     lo_buf->add( '' ).
@@ -40609,13 +40319,9 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  oPatch.registerStagePatch();' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Command Palette (F1)' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Command Palette (F1) ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// fuzzy match helper' ).
-    lo_buf->add( '// return non empty marked string in case it fits the filter' ).
-    lo_buf->add( '// abc + b = a<mark>b</mark>c' ).
+    lo_buf->add( '// "abc" with filter "b" gives "a<mark>b</mark>c", no match gives null' ).
     lo_buf->add( 'function fuzzyMatchAndMark(str, filter) {' ).
     lo_buf->add( '  var markedStr   = "";' ).
     lo_buf->add( '  var filterLower = filter.toLowerCase();' ).
@@ -40644,14 +40350,13 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '  this.commands = commandEnumerator();' ).
     lo_buf->add( '  if (!this.commands) return;' ).
-    lo_buf->add( '  // this.commands = [{' ).
-    lo_buf->add( '  //   action:      "sap_event_action_code_with_params"' ).
-    lo_buf->add( '  //   iconClass:   "icon icon_x ..."' ).
-    lo_buf->add( '  //   title:       "my command X"' ).
-    lo_buf->add( '  //   isAvailable: function, optional - re-checked whenever the list is filtered' ).
-    lo_buf->add( '  // }, ...];' ).
+    lo_buf->add( '  // [{ action:      sapevent action (with parameters) or function' ).
+    lo_buf->add( '  //    iconClass:   optional, e.g. "icon icon-x"' ).
+    lo_buf->add( '  //    title:       text shown' ).
+    lo_buf->add( '  //    getTitle:    optional, refreshes title when the palette opens' ).
+    lo_buf->add( '  //    isAvailable: optional, checked whenever the list is filtered }]' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // one or more keys can open the palette, e.g. ["F1", "^p"]' ).
+    lo_buf->add( '  // One or more keys, e.g. ["F1", "^p"]' ).
     lo_buf->add( '  var toggleKeys  = Array.isArray(opts.toggleKey) ? opts.toggleKey : [opts.toggleKey];' ).
     lo_buf->add( '  this.toggleKeys = toggleKeys.map(function(toggleKey) {' ).
     lo_buf->add( '    if (typeof toggleKey !== "string") throw Error("Incorrect toggleKey");' ).
@@ -40667,7 +40372,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    ul     : null,' ).
     lo_buf->add( '    input  : null' ).
     lo_buf->add( '  };' ).
-    lo_buf->add( '  this.selectIndex = -1; // not selected' ).
+    lo_buf->add( '  this.selectIndex = -1;' ).
     lo_buf->add( '  this.filter      = "";' ).
     lo_buf->add( '  this.renderAndBindElements();' ).
     lo_buf->add( '  this.hookEvents();' ).
@@ -40676,9 +40381,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  CommandPalette.instances.push(this);' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Declared up front, not on first registration: the stage and repository' ).
-    lo_buf->add( '// overview pages ask isVisible() on every keypress, also when no palette got' ).
-    lo_buf->add( '// registered - e.g. one that had nothing to list (enumerateJumpAllFiles)' ).
+    lo_buf->add( '// Declared here: isVisible() is called even on pages without a palette' ).
     lo_buf->add( 'CommandPalette.instances = [];' ).
     lo_buf->add( '' ).
     lo_buf->add( 'CommandPalette.prototype.hookEvents = function() {' ).
@@ -40690,9 +40393,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  this.elements.ul.addEventListener("click", this.handleUlClick.bind(this));' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Moving the selection on keydown lets a held arrow key repeat, and keeps the' ).
-    lo_buf->add( '// caret from jumping to the start or end of the input.' ).
-    lo_buf->add( '// Escape closes the palette on the Edge control and WebGUI (closeOverlaysOnEscape).' ).
+    lo_buf->add( '// On keydown, so a held arrow repeats and the caret does not move.' ).
+    lo_buf->add( '// Escape: see closeOverlaysOnEscape.' ).
     lo_buf->add( 'CommandPalette.prototype.handleInputKeydown = function(event) {' ).
     lo_buf->add( '  var arrow = gKeyboard.getVerticalArrow(event);' ).
     lo_buf->add( '  if (arrow === -1) {' ).
@@ -40800,7 +40502,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '' ).
     lo_buf->add( 'CommandPalette.prototype.selectFirst = function() {' ).
     lo_buf->add( '  for (var i = 0; i < this.commands.length; i++) {' ).
-    lo_buf->add( '    if (this.commands[i].element.style.display === "none") continue; // skip hidden' ).
+    lo_buf->add( '    if (this.commands[i].element.style.display === "none") continue;' ).
     lo_buf->add( '    this.applySelectIndex(i);' ).
     lo_buf->add( '    return;' ).
     lo_buf->add( '  }' ).
@@ -40809,7 +40511,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '' ).
     lo_buf->add( 'CommandPalette.prototype.selectNext = function() {' ).
     lo_buf->add( '  for (var i = this.selectIndex + 1; i < this.commands.length; i++) {' ).
-    lo_buf->add( '    if (this.commands[i].element.style.display === "none") continue; // skip hidden' ).
+    lo_buf->add( '    if (this.commands[i].element.style.display === "none") continue;' ).
     lo_buf->add( '    this.applySelectIndex(i);' ).
     lo_buf->add( '    break;' ).
     lo_buf->add( '  }' ).
@@ -40817,7 +40519,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '' ).
     lo_buf->add( 'CommandPalette.prototype.selectPrev = function() {' ).
     lo_buf->add( '  for (var i = this.selectIndex - 1; i >= 0; i--) {' ).
-    lo_buf->add( '    if (this.commands[i].element.style.display === "none") continue; // skip hidden' ).
+    lo_buf->add( '    if (this.commands[i].element.style.display === "none") continue;' ).
     lo_buf->add( '    this.applySelectIndex(i);' ).
     lo_buf->add( '    break;' ).
     lo_buf->add( '  }' ).
@@ -40850,7 +40552,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  var tobeDisplayed = (forceState !== undefined) ? forceState : !isDisplayed;' ).
     lo_buf->add( '' ).
     lo_buf->add( '  if (tobeDisplayed) {' ).
-    lo_buf->add( '    // auto close other command palettes' ).
     lo_buf->add( '    CommandPalette.instances.forEach(function(instance) {' ).
     lo_buf->add( '      instance.elements.palette.style.display = "none";' ).
     lo_buf->add( '    });' ).
@@ -40895,7 +40596,6 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Is any command palette visible?' ).
     lo_buf->add( 'CommandPalette.isVisible = function() {' ).
     lo_buf->add( '  return (CommandPalette.instances || []).reduce(function(result, instance) { return result || instance.elements.palette.style.display !== "none" }, false);' ).
     lo_buf->add( '};' ).
@@ -40904,9 +40604,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  Hotkeys.addHotkeyToHelpSheet(opts.toggleKey, opts.hotkeyDescription);' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Command Enumerators' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Command Enumerators ===' ).
     lo_buf->add( '' ).
     lo_buf->add( 'function createRepoCatalogEnumerator(catalog, action) {' ).
     lo_buf->add( '  // expecting [{ key, isOffline, displayName }]' ).
@@ -40921,10 +40619,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  };' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// The repository overview hides the actions that do not apply to the selected' ).
-    lo_buf->add( '// repository (e.g. Pull for an offline one) by leaving their list item without' ).
-    lo_buf->add( '// the "enabled" class, see RepoOverViewHelper.updateActionLinks. Every other' ).
-    lo_buf->add( '// anchor is always available.' ).
+    lo_buf->add( '// The repo overview hides actions that do not fit the selected repo (e.g. Pull' ).
+    lo_buf->add( '// for an offline one), see updateActionLinks. Other links are always enabled.' ).
     lo_buf->add( 'function isActionLinkEnabled(anchor) {' ).
     lo_buf->add( '  var listItem = anchor.parentElement;' ).
     lo_buf->add( '  return !listItem || !listItem.classList.contains("action_link") || listItem.classList.contains("enabled");' ).
@@ -40935,11 +40631,10 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  function processUL(ulNode, prefix) {' ).
     lo_buf->add( '    for (var i = 0; i < ulNode.children.length; i++) {' ).
     lo_buf->add( '      var item = ulNode.children[i];' ).
-    lo_buf->add( '      if (item.nodeName !== "LI") continue; // unexpected node' ).
+    lo_buf->add( '      if (item.nodeName !== "LI") continue;' ).
     lo_buf->add( '      if (item.children.length >= 2 && item.children[1].nodeName === "UL") {' ).
-    lo_buf->add( '        // submenu detected' ).
+    lo_buf->add( '        // Submenu, named by its text or else its title' ).
     lo_buf->add( '        var menutext = item.children[0].innerText;' ).
-    lo_buf->add( '        // special treatment for menus without text' ).
     lo_buf->add( '        if (!menutext) {' ).
     lo_buf->add( '          menutext = item.children[0].getAttribute("title");' ).
     lo_buf->add( '        }' ).
@@ -40962,17 +40657,13 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  items = items.map(function(item) {' ).
     lo_buf->add( '    var anchor = item[0];' ).
     lo_buf->add( '    var prefix = item[1];' ).
-    lo_buf->add( '    // title is re-read on each palette open, some labels change dynamically' ).
-    lo_buf->add( '    // (e.g. commit/patch buttons on the stage page). Not from innerText: link' ).
-    lo_buf->add( '    // hints stay in the DOM once deployed, and for a link that is not rendered' ).
-    lo_buf->add( '    // - one in a closed dropdown - innerText includes their hidden codes.' ).
+    lo_buf->add( '    // Read on every open, as labels change (e.g. commit button on the stage' ).
+    lo_buf->add( '    // page). Not innerText: for a link in a closed dropdown it includes the' ).
+    lo_buf->add( '    // hidden link hint codes.' ).
     lo_buf->add( '    var getTitle = function() {' ).
     lo_buf->add( '      return (prefix ? prefix + ": " : "") + getTextWithoutLinkHints(anchor).replace(/\s+/g, " ").trim();' ).
     lo_buf->add( '    };' ).
     lo_buf->add( '    return {' ).
-    lo_buf->add( '      // Clicking the wired anchor routes on every browser control (desktop and' ).
-    lo_buf->add( '      // WebGUI); no need to reconstruct the sapevent from the href, which ITS' ).
-    lo_buf->add( '      // rewrites on WebGUI anyway.' ).
     lo_buf->add( '      action     : function() { clickSapEvent(anchor) },' ).
     lo_buf->add( '      getTitle   : getTitle,' ).
     lo_buf->add( '      title      : getTitle(),' ).
@@ -41010,11 +40701,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '      });' ).
     lo_buf->add( '    });' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // others:' ).
-    lo_buf->add( '  // - links inside forms' ).
-    lo_buf->add( '  // - label links' ).
-    lo_buf->add( '  // - command links' ).
-    lo_buf->add( '  // - other header links' ).
+    lo_buf->add( '  // Links in forms, command and label links, other header links' ).
     lo_buf->add( '  [].slice.call(document.querySelectorAll("form a, a.command:not(.unlisted), #header ul:not([id*=''toolbar'']) a"))' ).
     lo_buf->add( '    .filter(function(anchor) {' ).
     lo_buf->add( '      return !!anchor.title || !!anchor.text;' ).
@@ -41052,12 +40739,10 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    });' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Save Scroll Position' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Save Scroll Position ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Not supported by Java GUI, and the quota can be exhausted anywhere:' ).
-    lo_buf->add( '// remembering the scroll offset must never abort the action it wraps.' ).
+    lo_buf->add( '// Storage can be missing (SAP GUI for Java) or full. That must not stop the' ).
+    lo_buf->add( '// action this wraps.' ).
     lo_buf->add( 'function saveScrollPosition() {' ).
     lo_buf->add( '  writeStoredState("sessionStorage", "scrollTop", document.querySelector("html").scrollTop);' ).
     lo_buf->add( '}' ).
@@ -41114,18 +40799,12 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Sticky Header' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Sticky Header ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/* https://www.w3schools.com/howto/howto_js_navbar_sticky.asp */' ).
-    lo_buf->add( '/* Note: We have to use JS since IE does not support CSS position:sticky */' ).
-    lo_buf->add( '' ).
-    lo_buf->add( '// When the user scrolls the page, execute toggleSticky' ).
+    lo_buf->add( '// In JavaScript, as IE has no CSS position: sticky' ).
+    lo_buf->add( '// (https://www.w3schools.com/howto/howto_js_navbar_sticky.asp)' ).
     lo_buf->add( 'window.onscroll = function() { toggleSticky() };' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Add the sticky class to the navbar when you reach its scroll position.' ).
-    lo_buf->add( '// Remove "sticky" when you leave the scroll position' ).
     lo_buf->add( 'function toggleSticky() {' ).
     lo_buf->add( '  var body   = document.getElementsByTagName("body")[0];' ).
     lo_buf->add( '  var header = document.getElementById("header");' ).
@@ -41143,13 +40822,10 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Browser Control' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Browser Control ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Local links must not create history entries: their popstate would be' ).
-    lo_buf->add( '// mistaken for browser Back. Run after the link''s own click handler so that' ).
-    lo_buf->add( '// dummy links can still toggle controls or submit forms normally.' ).
+    lo_buf->add( '// Links to "#..." must not add history entries: their popstate would look like' ).
+    lo_buf->add( '// Back. Runs after the link''s own click handler, which still works.' ).
     lo_buf->add( 'function handleLocalFragmentClick(event) {' ).
     lo_buf->add( '  if (event.defaultPrevented) return;' ).
     lo_buf->add( '  var anchor = event.target || event.srcElement;' ).
@@ -41159,13 +40835,11 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  var href = anchor.getAttribute("href");' ).
     lo_buf->add( '  if (!href || href.charAt(0) !== "#") return;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // ITS rewrites SAP-event links to #sapeventNN. These must retain their' ).
-    lo_buf->add( '  // routing behavior. A literal "#" is still a dummy, including form links' ).
-    lo_buf->add( '  // whose data-sapevent is consumed by an onclick submit handler.' ).
+    lo_buf->add( '  // ITS rewrites sapevent links to "#sapeventNN", leave those alone. A bare' ).
+    lo_buf->add( '  // "#" is a dummy, even with data-sapevent (handled by onclick).' ).
     lo_buf->add( '  if (href !== "#" && (anchor.getAttribute("data-sapevent")' ).
     lo_buf->add( '    || /sapevent/i.test(anchor.hrefsav || "") || /^#sapevent\d+$/i.test(href))) return;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Explicit new-window/download links are not in-page navigation.' ).
     lo_buf->add( '  var target = anchor.getAttribute("target");' ).
     lo_buf->add( '  if (target && target.toLowerCase() !== "_self" || anchor.hasAttribute("download")) return;' ).
     lo_buf->add( '' ).
@@ -41181,12 +40855,9 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '' ).
     lo_buf->add( 'document.addEventListener("click", handleLocalFragmentClick);' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Toggle display of warning message when using Edge (based on Chromium) browser control' ).
-    lo_buf->add( '// Todo: Remove once https://github.com/abapGit/abapGit/issues/4841 is fixed' ).
+    lo_buf->add( '// The warning is for the Edge control only' ).
+    lo_buf->add( '// TODO: Remove once https://github.com/abapGit/abapGit/issues/4841 is fixed' ).
     lo_buf->add( 'function toggleBrowserControlWarning() {' ).
-    lo_buf->add( '  // The warning is about the Edge control, so hide it wherever that is not what' ).
-    lo_buf->add( '  // we run in: on the old IE control, and on a GUI that embeds no browser' ).
-    lo_buf->add( '  // control at all (see gEnv.browserControl)' ).
     lo_buf->add( '  if (gEnv.browserControl !== "Edge") {' ).
     lo_buf->add( '    var elBrowserControlWarning = document.getElementById("browser-control-warning");' ).
     lo_buf->add( '    if (elBrowserControlWarning) {' ).
@@ -41195,41 +40866,29 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Output type of HTML control in the abapGit footer' ).
+    lo_buf->add( '// Only where there is a control. The user agent of the HTML GUI once' ).
+    lo_buf->add( '// showed "IE" for a user on Chrome.' ).
     lo_buf->add( 'function displayBrowserControlFooter() {' ).
-    lo_buf->add( '  // Only report a control where there is one (see gEnv.browserControl). Reading' ).
-    lo_buf->add( '  // the user agent on the HTML GUI once reported "IE" for a user on Chrome.' ).
     lo_buf->add( '  var out = document.getElementById("browser-control-footer");' ).
     lo_buf->add( '  if (!out || !gEnv.browserControl) return;' ).
     lo_buf->add( '  out.innerHTML = " - " + gEnv.browserControl;' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Redirect browser "Back" navigation to the SAPGUI back sapevent (action "go_back").' ).
-    lo_buf->add( '//' ).
-    lo_buf->add( '// Browser/back-button navigation is not directly cancelable, so we use the' ).
-    lo_buf->add( '// History API sentinel trick: push a dummy history entry, then on each popstate' ).
-    lo_buf->add( '// (Back press) re-push it (so we never actually leave the page) and fire the' ).
-    lo_buf->add( '// SAPGUI back sapevent instead. The old IE-based control lacks reliable' ).
-    lo_buf->add( '// pushState support, so it becomes a no-op there.' ).
-    lo_buf->add( '//' ).
-    lo_buf->add( '// popstate does not only fire on user Back presses: the browser control emits' ).
-    lo_buf->add( '// it while handling a sapevent navigation too (it cancels/re-renders the' ).
-    lo_buf->add( '// navigation, which traverses our injected sentinel entry). Those self-initiated' ).
-    lo_buf->add( '// navigations set gSapeventNavPending (in submitSapeventForm, and in' ).
-    lo_buf->add( '// triggerSapEventBack before the Back-element click), so we can skip them and' ).
-    lo_buf->add( '// only trigger go_back for a genuine Back press.' ).
+    lo_buf->add( '// Turn browser Back into the go_back sapevent. Back cannot be cancelled, so' ).
+    lo_buf->add( '// push a dummy history entry; on popstate push it again and send go_back.' ).
+    lo_buf->add( '// Not on IE, which lacks reliable pushState.' ).
+    lo_buf->add( '// The control also fires popstate for our own sapevent navigation; those set' ).
+    lo_buf->add( '// gSapeventNavPending and are skipped.' ).
     lo_buf->add( 'function redirectBrowserBackToSapEvent(backAction) {' ).
     lo_buf->add( '  backAction = backAction || "go_back";' ).
     lo_buf->add( '  goBackOnEscape(backAction);' ).
     lo_buf->add( '  if (!window.history || !window.history.pushState) return;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Arm the trap: this sentinel entry absorbs the first Back press' ).
     lo_buf->add( '  window.history.pushState({ abapGitBackTrap: true }, "");' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // The browser SAP GUI for Java embeds has no key for Back (nor an entry in' ).
-    lo_buf->add( '  // its context menu), so Alt+Left is taken here. Everywhere else the browser' ).
-    lo_buf->add( '  // goes back itself and the popstate below handles it; a second go_back would' ).
-    lo_buf->add( '  // follow if it were taken there too. Also in input fields, as browsers do.' ).
+    lo_buf->add( '  // SAP GUI for Java''s browser has no Back key, so handle Alt+Left there, also' ).
+    lo_buf->add( '  // in fields. Elsewhere the browser goes back itself (popstate below), and' ).
+    lo_buf->add( '  // handling it here too would go back twice.' ).
     lo_buf->add( '  if (!gEnv.isWebGui && !gEnv.isSapGuiForWindows) {' ).
     lo_buf->add( '    gKeyboard.on("keydown", gKeyboard.order.browserBack, function(event) {' ).
     lo_buf->add( '      if (event.defaultPrevented || !event.altKey || event.ctrlKey || event.shiftKey || event.metaKey) return;' ).
@@ -41240,10 +40899,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
     lo_buf->add( '  window.addEventListener("popstate", function() {' ).
-    lo_buf->add( '    // Re-arm so subsequent Back presses are also captured' ).
     lo_buf->add( '    window.history.pushState({ abapGitBackTrap: true }, "");' ).
     lo_buf->add( '' ).
-    lo_buf->add( '    // Ignore popstate caused by our own sapevent navigation (consume the flag)' ).
     lo_buf->add( '    if (gSapeventNavPending) {' ).
     lo_buf->add( '      gSapeventNavPending = false;' ).
     lo_buf->add( '      return;' ).
@@ -41252,44 +40909,32 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    triggerSapEventBack(backAction);' ).
     lo_buf->add( '  });' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // A sapevent that leaves the page in place (no_more_act, e.g. stage_filter or' ).
-    lo_buf->add( '  // clipboard) is not followed by a popstate on WebGUI, so the flag would stay' ).
-    lo_buf->add( '  // set and swallow the next genuine Back press. A genuine Back press always' ).
-    lo_buf->add( '  // starts with user input, while the control emits its popstate right after' ).
-    lo_buf->add( '  // the submit - so the next input ends the wait. Not keyup: Enter submits on' ).
-    lo_buf->add( '  // keypress, and its keyup can come before the control''s popstate.' ).
-    lo_buf->add( '  // On the document, not the window: the WebGUI busy lock stops input during a' ).
-    lo_buf->add( '  // round trip on the window, so that input never gets here.' ).
+    lo_buf->add( '  // On WebGUI a sapevent that keeps the page (e.g. stage_filter) causes no' ).
+    lo_buf->add( '  // popstate, and the flag would swallow the next Back. A real Back starts' ).
+    lo_buf->add( '  // with user input, so input clears the flag. Not keyup: Enter''s keyup can' ).
+    lo_buf->add( '  // come before the popstate. On the document, as the WebGUI busy lock stops' ).
+    lo_buf->add( '  // input during a round trip on the window.' ).
     lo_buf->add( '  ["keydown", "mousedown", "contextmenu"].forEach(function(name) {' ).
     lo_buf->add( '    document.addEventListener(name, function() { gSapeventNavPending = false }, true);' ).
     lo_buf->add( '  });' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Find the server-rendered elements (anchors / submit inputs) the backend' ).
-    lo_buf->add( '// rendered for a given sapevent action. Used to trigger the action by clicking' ).
-    lo_buf->add( '// one, which routes on every browser control - on WebGUI ITS rewrites the href' ).
-    lo_buf->add( '// and drives the submit through its own machinery, so we cannot rebuild the' ).
-    lo_buf->add( '// navigation ourselves - and to annotate hotkey tooltips.' ).
-    lo_buf->add( '//' ).
-    lo_buf->add( '// Matches the backend''s data-sapevent marker first: it carries the original' ).
-    lo_buf->add( '// action and survives ITS href rewriting on WebGUI. Falls back to' ).
-    lo_buf->add( '// hrefsav/href/formaction on the desktop controls. Whole-word match so' ).
-    lo_buf->add( '// "go_back" does not also match "go_back_something".' ).
+    lo_buf->add( '// The rendered elements for a sapevent action, to click them (on WebGUI only' ).
+    lo_buf->add( '// they know the ITS routing) and to add hotkey tooltips. data-sapevent first,' ).
+    lo_buf->add( '// as ITS rewrites href. Whole words: "go_back" must not match "go_back_x".' ).
     lo_buf->add( 'function findSapEventElements(action) {' ).
     lo_buf->add( '  if (!action || /^#+$/.test(action)) return [];' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Escape regex metacharacters so actions like "jump?key=1" cannot break the' ).
-    lo_buf->add( '  // pattern (\b still assumes word-shaped action names, which all current are)' ).
+    lo_buf->add( '  // Escape e.g. "?" in "jump?key=1". \b assumes actions start and end with a' ).
+    lo_buf->add( '  // word character, as all do now.' ).
     lo_buf->add( '  var re = new RegExp("\\b" + action.replace(/[.*+?^${}()|[\]\\]/g, "\\$$") + "\\b");' ).
     lo_buf->add( '  return [].slice' ).
     lo_buf->add( '    .call(document.querySelectorAll("a, input[type=''submit''], input[type=''button''][data-sapevent]"))' ).
     lo_buf->add( '    .filter(function(el) {' ).
     lo_buf->add( '      var target = el.getAttribute("data-sapevent");' ).
     lo_buf->add( '      if (!target) {' ).
-    lo_buf->add( '        // getAttribute, not the formAction property: the property falls back to' ).
-    lo_buf->add( '        // the document URL when the attribute is absent, and a WebGUI document' ).
-    lo_buf->add( '        // URL can carry both "OnSAPEvent" and "PARAMS=<action>" and so match' ).
-    lo_buf->add( '        // every submit button on the page.' ).
+    lo_buf->add( '        // Not the formAction property: without the attribute it is the page' ).
+    lo_buf->add( '        // URL, which on WebGUI can match every submit button' ).
     lo_buf->add( '        target = el.hrefsav || el.href || el.getAttribute("formaction") || "";' ).
     lo_buf->add( '        if (!/sapevent/i.test(target)) return false;' ).
     lo_buf->add( '      }' ).
@@ -41297,13 +40942,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    });' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// First matching sapevent element (anchor preferred), or undefined. Shared by' ).
-    lo_buf->add( '// the browser-back trap (triggerSapEventBack) and the hotkey handler.' ).
-    lo_buf->add( '//' ).
-    lo_buf->add( '// When a page renders the same action more than once (typically a toolbar entry' ).
-    lo_buf->add( '// plus an inline link) we deliberately take the first one in document order,' ).
-    lo_buf->add( '// i.e. the toolbar entry. All renderings of an action point at the same target,' ).
-    lo_buf->add( '// so the choice only decides which element receives the synthetic click.' ).
+    lo_buf->add( '// The first anchor, else the first element. Usually the toolbar entry; all' ).
+    lo_buf->add( '// elements of an action do the same.' ).
     lo_buf->add( 'function findSapEventElement(action) {' ).
     lo_buf->add( '  var elements = findSapEventElements(action);' ).
     lo_buf->add( '  var anchors  = elements.filter(function(el) { return el.nodeName === "A" });' ).
@@ -41311,35 +40951,22 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
     lo_buf->add( 'function triggerSapEventBack(backAction) {' ).
-    lo_buf->add( '  gSapeventNavPending = true; // self-initiated; ignore the popstate this causes' ).
+    lo_buf->add( '  gSapeventNavPending = true;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // If the page renders a Back element, click it so the control''s own handler' ).
-    lo_buf->add( '  // runs - as if the user clicked Back in the UI (works on WebGUI and desktop).' ).
     lo_buf->add( '  var elBack = findSapEventElement(backAction);' ).
     lo_buf->add( '  if (elBack) {' ).
     lo_buf->add( '    elBack.click();' ).
     lo_buf->add( '    return;' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // No Back element on this page (e.g. repo list) -> submit go_back directly,' ).
-    lo_buf->add( '  // so browser Back mirrors F3 everywhere (e.g. leaving a top-level page).' ).
-    lo_buf->add( '  // This reuses the page-global sapevent form, so it routes on WebGUI as well' ).
-    lo_buf->add( '  // as on the desktop browser controls.' ).
+    lo_buf->add( '  // No Back element (e.g. repo list): go back like F3' ).
     lo_buf->add( '  submitSapeventForm({}, backAction);' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Escape goes back, as in SAP GUI for Java. There SAP GUI sends Escape as a' ).
-    lo_buf->add( '// graceful go_back itself: an in-page popup treats it as cancel, any other page' ).
-    lo_buf->add( '// goes back, and the start page leaves abapGit. Taking the key here too would go' ).
-    lo_buf->add( '// back twice. On the Edge control and on WebGUI Escape did nothing, so the page' ).
-    lo_buf->add( '// sends that go_back itself. Not on the IE control, where this was never tried.' ).
-    lo_buf->add( '//' ).
-    lo_buf->add( '// Also while typing in a field, as in Java. Not while something the page opened' ).
-    lo_buf->add( '// itself is open: that must not take the page with it. The source viewer stops' ).
-    lo_buf->add( '// every key while it is open, before these handlers see it.' ).
-    lo_buf->add( '//' ).
-    lo_buf->add( '// keypress and keyup are cancelled as well: on the Edge control, an Escape keyup' ).
-    lo_buf->add( '// that reaches SAP GUI leaves abapGit.' ).
+    lo_buf->add( '// Escape goes back, as SAP GUI for Java does by itself (handling it there too' ).
+    lo_buf->add( '// would go back twice). Only on Edge and WebGUI, IE was never tried. Also in' ).
+    lo_buf->add( '// fields, but not while a page overlay is open.' ).
+    lo_buf->add( '// Cancel keyup too: on Edge it would leave abapGit.' ).
     lo_buf->add( 'function goBackOnEscape(backAction) {' ).
     lo_buf->add( '  if (!gEnv.isWebGui && gEnv.browserControl !== "Edge") return;' ).
     lo_buf->add( '' ).
@@ -41355,9 +40982,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    var isEscape = event.key === "Escape" || event.key === "Esc" || (event.keyCode || event.which) === 27;' ).
     lo_buf->add( '    if (!isEscape || isPageOverlayOpen()) return;' ).
     lo_buf->add( '    event.preventDefault();' ).
-    lo_buf->add( '    // A held key repeats keydown, the round trip must start once. Not a flag' ).
-    lo_buf->add( '    // per page: when the user answers "No" to leaving a form with unsaved' ).
-    lo_buf->add( '    // changes, WebGUI keeps this very page, and the next press must work.' ).
+    lo_buf->add( '    // Not on repeat. No flag per page: after "No" to leaving unsaved changes,' ).
+    lo_buf->add( '    // WebGUI keeps the page and the next press must work.' ).
     lo_buf->add( '    if (event.type !== "keydown" || event.repeat) return;' ).
     lo_buf->add( '    triggerSapEventBack(backAction);' ).
     lo_buf->add( '  }' ).
@@ -41367,22 +40993,17 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  });' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Popup Control' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Popup Control ===' ).
     lo_buf->add( '' ).
-    lo_buf->add( '// Keeps Tab and Shift+Tab inside the in-page popup (zcl_abapgit_gui_in_page_modal)' ).
-    lo_buf->add( '// while it is open. On the document, not the popup: right after rendering the' ).
-    lo_buf->add( '// focus is still on the page behind it, where a listener of the popup never' ).
-    lo_buf->add( '// hears the key.' ).
+    lo_buf->add( '// Keep Tab inside the in-page popup (zcl_abapgit_gui_in_page_modal). On the' ).
+    lo_buf->add( '// document: at first the focus is still on the page behind.' ).
     lo_buf->add( '// eslint-disable-next-line no-unused-vars' ).
     lo_buf->add( 'function trapFocus() {' ).
     lo_buf->add( '  var modal = document.getElementById("modal");' ).
     lo_buf->add( '  if (!modal) return;' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Read on every key, the popup can change. Hidden controls (e.g. the radio' ).
-    lo_buf->add( '  // buttons behind the labels of a picklist) and tabindex="-1" (the hidden' ).
-    lo_buf->add( '  // submit button) are no tab stops.' ).
+    lo_buf->add( '  // On every key, the popup can change. Hidden controls and tabindex="-1"' ).
+    lo_buf->add( '  // are no tab stops.' ).
     lo_buf->add( '  function getTabStops() {' ).
     lo_buf->add( '    var candidates = modal.querySelectorAll("button, [href], input, select, textarea, [tabindex]");' ).
     lo_buf->add( '    var tabStops = [];' ).
@@ -41395,9 +41016,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    return tabStops;' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // No initial focus on the main button: while a button has focus, link hints' ).
-    lo_buf->add( '  // and letter hotkeys are off (gKeyboard.isTyping), and letting them' ).
-    lo_buf->add( '  // through would make Enter fire both the button and its Enter hotkey.' ).
+    lo_buf->add( '  // No initial focus on the main button: hotkeys are off while it has focus,' ).
+    lo_buf->add( '  // and turning them on would make Enter fire both the button and its hotkey.' ).
     lo_buf->add( '' ).
     lo_buf->add( '  document.addEventListener("keydown", function(event) {' ).
     lo_buf->add( '    if ((event.keyCode || event.which) !== 9 || event.ctrlKey || event.altKey || event.metaKey) return;' ).
@@ -41421,9 +41041,7 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  }, true);' ).
     lo_buf->add( '}' ).
     lo_buf->add( '' ).
-    lo_buf->add( '/**********************************************************' ).
-    lo_buf->add( ' * Source Viewer' ).
-    lo_buf->add( ' **********************************************************/' ).
+    lo_buf->add( '// === Source Viewer ===' ).
     lo_buf->add( '' ).
     lo_buf->add( 'function SourceViewer() {' ).
     lo_buf->add( '  this.sources = [' ).
@@ -41688,8 +41306,8 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '    sourceViewer.activeSource = null;' ).
     lo_buf->add( '  }' ).
     lo_buf->add( '' ).
-    lo_buf->add( '  // Not Escape: SAP GUI acts on that key whatever the page does with it.' ).
-    lo_buf->add( '  // SAP GUI for Java leaves abapGit, and the Edge control loses the keyboard focus.' ).
+    lo_buf->add( '  // Not Escape: SAP GUI takes it whatever the page does. SAP GUI for Java' ).
+    lo_buf->add( '  // leaves abapGit, the Edge control loses the keyboard focus.' ).
     lo_buf->add( '  function isCloseKey(event) {' ).
     lo_buf->add( '    return event.key === "x" || event.key === "X" || event.keyCode === 88;' ).
     lo_buf->add( '  }' ).
@@ -165773,8 +165391,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-23T08:02:22.926Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T08:02:22.926Z`.
+* abapmerge 0.16.10 - 2026-12-23T08:04:34.372Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T08:04:34.372Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
