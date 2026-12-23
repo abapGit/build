@@ -40152,10 +40152,9 @@ CLASS zcl_abapgit_ui_factory IMPLEMENTATION.
     lo_buf->add( '  REFRESH_ALL  : "refresh_all"' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
-    lo_buf->add( 'Patch.prototype.escape = function(sFileName) {' ).
-    lo_buf->add( '  return sFileName' ).
-    lo_buf->add( '    .replace(/\./g, "\\.")' ).
-    lo_buf->add( '    .replace(/#/g, "\\#");' ).
+    lo_buf->add( '// For use inside a single quoted selector string' ).
+    lo_buf->add( 'Patch.prototype.escape = function(sId) {' ).
+    lo_buf->add( '  return sId.replace(/[\\'']/g, "\\$$");' ).
     lo_buf->add( '};' ).
     lo_buf->add( '' ).
     lo_buf->add( 'Patch.prototype.preparePatch = function() {' ).
@@ -165391,8 +165390,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-23T10:40:32.789Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T10:40:32.789Z`.
+* abapmerge 0.16.10 - 2026-12-23T10:42:00.780Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T10:42:00.780Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
