@@ -124652,6 +124652,8 @@ CLASS zcl_abapgit_object_clas IMPLEMENTATION.
     lt_tpool = read_tpool( lt_tpool_ext ).
 
     IF lines( lt_tpool ) = 0.
+      " Remove text symbols that exist only in the system
+      DELETE TEXTPOOL mv_classpool_name LANGUAGE mv_language STATE 'A'.
       RETURN.
     ENDIF.
 
@@ -165704,8 +165706,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-23T20:51:17.919Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T20:51:17.919Z`.
+* abapmerge 0.16.10 - 2026-12-23T21:44:57.771Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T21:44:57.771Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
