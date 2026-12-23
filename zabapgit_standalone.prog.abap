@@ -113428,7 +113428,8 @@ CLASS zcl_abapgit_object_http IMPLEMENTATION.
           lo_http              TYPE REF TO object,
           ls_abap_lang         TYPE ty_gs_object_version,
           lo_instance          TYPE REF TO object,
-          lv_icfnode           TYPE ty_icf_node.
+          lv_icfnode           TYPE ty_icf_node,
+          lv_csrf              TYPE abap_bool.
 
     TRY.
         io_xml->read(
@@ -113458,6 +113459,16 @@ CLASS zcl_abapgit_object_http IMPLEMENTATION.
                 iv_name = 'HTTPICFNODE'
               CHANGING
                 cg_data = lv_icfnode ).
+          CATCH cx_root.
+        ENDTRY.
+
+        TRY.
+            "CSRF handling flag available from release 824
+            io_xml->read(
+              EXPORTING
+                iv_name = 'HTTPCSRF'
+              CHANGING
+                cg_data = lv_csrf ).
           CATCH cx_root.
         ENDTRY.
 
@@ -113518,6 +113529,14 @@ CLASS zcl_abapgit_object_http IMPLEMENTATION.
         CALL METHOD lo_http->('IF_UCON_API_HTTP_SERVICE~SET_ICF_SERVICE')
           EXPORTING
             iv_icfservice = lv_icfnode.
+        IF lv_csrf = abap_true.
+          TRY.
+              CALL METHOD lo_http->('IF_UCON_API_HTTP_SERVICE~SET_CSRF_HANDLING')
+                EXPORTING
+                  iv_csrf_handling = lv_csrf.
+            CATCH cx_root.
+          ENDTRY.
+        ENDIF.
         CALL METHOD lo_http->('IF_UCON_API_HTTP_SERVICE~ACTIVATE').
         CALL METHOD lo_http->('IF_UCON_API_HTTP_SERVICE~SAVE')
           EXPORTING
@@ -113571,7 +113590,8 @@ CLASS zcl_abapgit_object_http IMPLEMENTATION.
           ls_description TYPE ty_uconhttpservtext,
           lx_root        TYPE REF TO cx_root,
           lv_icfnode     TYPE ty_icf_node,
-          lv_name        TYPE c LENGTH 30.
+          lv_name        TYPE c LENGTH 30,
+          lv_csrf        TYPE abap_bool.
 
     TRY.
         lv_http_srv_id = ms_item-obj_name.
@@ -113614,6 +113634,16 @@ CLASS zcl_abapgit_object_http IMPLEMENTATION.
           CATCH cx_root.
         ENDTRY.
 
+        TRY.
+            "CSRF handling flag available from release 824
+            CALL METHOD lo_serv->('IF_UCON_API_HTTP_SERVICE~GET_CSRF_HANDLING') RECEIVING rv_csrf = lv_csrf.
+            IF lv_csrf = abap_true.
+              io_xml->add(
+                iv_name = 'HTTPCSRF'
+                ig_data = lv_csrf ).
+            ENDIF.
+          CATCH cx_root.
+        ENDTRY.
       CATCH cx_root INTO lx_root.
         zcx_abapgit_exception=>raise_with_text( lx_root ).
     ENDTRY.
@@ -165674,8 +165704,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-23T20:10:03.911Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T20:10:03.911Z`.
+* abapmerge 0.16.10 - 2026-12-23T20:51:17.919Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T20:51:17.919Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
