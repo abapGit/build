@@ -95451,37 +95451,15 @@ CLASS zcl_abapgit_object_srfc IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_object~exists.
 
-    DATA: li_object_data  TYPE REF TO if_wb_object_data_model,
-          li_srfc_persist TYPE REF TO if_wb_object_persist.
+    DATA lv_id TYPE c LENGTH 40.
 
     TRY.
-        CREATE OBJECT li_srfc_persist TYPE ('CL_UCONRFC_OBJECT_PERSIST').
-
-        li_srfc_persist->get(
-          EXPORTING
-            p_object_key  = |{ ms_item-obj_name }|
-            p_version     = 'A'
-          CHANGING
-            p_object_data = li_object_data ).
-        rv_bool = abap_true.
-
-      CATCH cx_root.
-        IF li_srfc_persist IS NOT BOUND.
-          rv_bool = abap_false.
-          RETURN.
-        ENDIF.
-        TRY.
-            li_srfc_persist->get(
-              EXPORTING
-                p_object_key  = |{ ms_item-obj_name }|
-                p_version     = 'I'
-              CHANGING
-                p_object_data = li_object_data ).
-            rv_bool = abap_true.
-
-          CATCH cx_root.
-            rv_bool = abap_false.
-        ENDTRY.
+        SELECT SINGLE id FROM ('UCONRFCSERVHEAD') INTO lv_id
+          WHERE id = ms_item-obj_name
+            AND version IN ('A', 'I').
+        rv_bool = boolc( sy-subrc = 0 ).
+      CATCH cx_sy_dynamic_osql_semantics.
+        rv_bool = abap_false.
     ENDTRY.
 
   ENDMETHOD.
@@ -116572,16 +116550,14 @@ CLASS zcl_abapgit_object_ensc IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_object~exists.
 
-    DATA: lv_spot_name TYPE enhspotcompositename.
-    lv_spot_name = ms_item-obj_name.
+    DATA lv_name TYPE c LENGTH 40.
 
     TRY.
-        cl_enh_factory=>get_enhancement_spot_comp(
-          lock     = ''
-          run_dark = abap_true
-          name     = lv_spot_name ).
-        rv_bool = abap_true.
-      CATCH cx_enh_root.
+        SELECT SINGLE enhspotcomposite FROM ('ENHSPOTCOMPHEAD') INTO lv_name
+          WHERE enhspotcomposite = ms_item-obj_name
+            AND version IN ('A', 'I').
+        rv_bool = boolc( sy-subrc = 0 ).
+      CATCH cx_sy_dynamic_osql_semantics.
         rv_bool = abap_false.
     ENDTRY.
 
@@ -117475,12 +117451,14 @@ CLASS zcl_abapgit_object_enhc IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_object~exists.
 
+    DATA lv_name TYPE c LENGTH 40.
+
     TRY.
-        cl_enh_factory=>load_enhancement_composite(
-          name = mv_composite_id
-          lock = abap_false ).
-        rv_bool = abap_true.
-      CATCH cx_enh_root.
+        SELECT SINGLE enhcomposite FROM ('ENHCOMPHEADER') INTO lv_name
+          WHERE enhcomposite = mv_composite_id
+            AND version IN ('A', 'I').
+        rv_bool = boolc( sy-subrc = 0 ).
+      CATCH cx_sy_dynamic_osql_semantics.
         rv_bool = abap_false.
     ENDTRY.
 
@@ -119462,6 +119440,7 @@ CLASS zcl_abapgit_object_dtdc IMPLEMENTATION.
 
     IF mi_wb_object_operator IS BOUND.
       ri_wb_object_operator = mi_wb_object_operator.
+      RETURN.
     ENDIF.
 
     ls_object_type-objtype_tr = 'DTDC'.
@@ -120071,6 +120050,7 @@ CLASS zcl_abapgit_object_drul IMPLEMENTATION.
 
     IF mi_wb_object_operator IS BOUND.
       ri_wb_object_operator = mi_wb_object_operator.
+      RETURN.
     ENDIF.
 
     ls_object_type-objtype_tr = 'DRUL'.
@@ -126054,6 +126034,7 @@ CLASS zcl_abapgit_object_bdef IMPLEMENTATION.
 
     IF mi_wb_object_operator IS BOUND.
       ri_wb_object_operator = mi_wb_object_operator.
+      RETURN.
     ENDIF.
 
     ls_object_type-objtype_tr = 'BDEF'.
@@ -126279,29 +126260,22 @@ CLASS zcl_abapgit_object_bdef IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_object~exists.
 
-    TRY.
-        mi_persistence->get(
-          p_object_key           = mv_behaviour_definition_key
-          p_version              = 'A'
-          p_existence_check_only = abap_true ).
-        rv_bool = abap_true.
+    DATA: lv_include  TYPE progname,
+          lv_progname TYPE progname.
 
-      CATCH cx_swb_exception.
+    TRY.
+        CALL METHOD ('CL_BDEF_NAME_SERVICE')=>('GET_BD_INCLUDE')
+          EXPORTING
+            i_name    = ms_item-obj_name
+          RECEIVING
+            r_include = lv_include.
+        SELECT SINGLE progname FROM reposrc INTO lv_progname
+          WHERE progname = lv_include
+            AND r3state IN ('A', 'I').
+        rv_bool = boolc( sy-subrc = 0 ).
+      CATCH cx_sy_dyn_call_error.
         rv_bool = abap_false.
     ENDTRY.
-
-    IF rv_bool = abap_false.
-      TRY.
-          mi_persistence->get(
-            p_object_key           = mv_behaviour_definition_key
-            p_version              = 'I'
-            p_existence_check_only = abap_true ).
-          rv_bool = abap_true.
-
-        CATCH cx_swb_exception.
-          rv_bool = abap_false.
-      ENDTRY.
-    ENDIF.
 
   ENDMETHOD.
   METHOD zif_abapgit_object~get_comparator.
@@ -127858,6 +127832,7 @@ CLASS zcl_abapgit_object_amsd IMPLEMENTATION.
 
     IF mi_wb_object_operator IS BOUND.
       ri_wb_object_operator = mi_wb_object_operator.
+      RETURN.
     ENDIF.
 
     ls_object_type-objtype_tr = 'AMSD'.
@@ -127984,29 +127959,16 @@ CLASS zcl_abapgit_object_amsd IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_object~exists.
 
-    TRY.
-        mi_persistence->get(
-          p_object_key           = mv_logical_db_schema_key
-          p_version              = 'A'
-          p_existence_check_only = abap_true ).
-        rv_bool = abap_true.
+    DATA lv_name TYPE c LENGTH 40.
 
-      CATCH cx_swb_exception.
+    TRY.
+        SELECT SINGLE logical_schema_name FROM ('AMDP_SCHEMA_DEF') INTO lv_name
+          WHERE logical_schema_name = ms_item-obj_name
+            AND version IN ('A', 'I').
+        rv_bool = boolc( sy-subrc = 0 ).
+      CATCH cx_sy_dynamic_osql_semantics.
         rv_bool = abap_false.
     ENDTRY.
-
-    IF rv_bool = abap_false.
-      TRY.
-          mi_persistence->get(
-            p_object_key           = mv_logical_db_schema_key
-            p_version              = 'I'
-            p_existence_check_only = abap_true ).
-          rv_bool = abap_true.
-
-        CATCH cx_swb_exception.
-          rv_bool = abap_false.
-      ENDTRY.
-    ENDIF.
 
   ENDMETHOD.
   METHOD zif_abapgit_object~get_comparator.
@@ -165592,8 +165554,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-23T17:12:06.733Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T17:12:06.733Z`.
+* abapmerge 0.16.10 - 2026-12-23T19:37:37.443Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T19:37:37.443Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
