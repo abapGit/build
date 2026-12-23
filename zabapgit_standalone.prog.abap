@@ -370,6 +370,7 @@ CLASS zcl_abapgit_object_pers DEFINITION DEFERRED.
 CLASS zcl_abapgit_object_pdxx_super DEFINITION DEFERRED.
 CLASS zcl_abapgit_object_pdws DEFINITION DEFERRED.
 CLASS zcl_abapgit_object_pdts DEFINITION DEFERRED.
+CLASS zcl_abapgit_object_pdac DEFINITION DEFERRED.
 CLASS zcl_abapgit_object_para DEFINITION DEFERRED.
 CLASS zcl_abapgit_object_otgr DEFINITION DEFERRED.
 CLASS zcl_abapgit_object_odso DEFINITION DEFERRED.
@@ -18657,6 +18658,24 @@ CLASS zcl_abapgit_object_pdxx_super DEFINITION
         zcx_abapgit_exception.
 
     METHODS refresh_buffers.
+
+  PRIVATE SECTION.
+
+ENDCLASS.
+CLASS zcl_abapgit_object_pdac DEFINITION
+  INHERITING FROM zcl_abapgit_object_pdxx_super
+  FINAL
+  CREATE PUBLIC.
+
+  PUBLIC SECTION.
+    METHODS zif_abapgit_object~changed_by REDEFINITION.
+    METHODS zif_abapgit_object~delete REDEFINITION.
+    METHODS zif_abapgit_object~deserialize REDEFINITION.
+    METHODS zif_abapgit_object~exists REDEFINITION.
+    METHODS zif_abapgit_object~serialize REDEFINITION.
+
+  PROTECTED SECTION.
+    METHODS get_field_rules REDEFINITION.
 
   PRIVATE SECTION.
 
@@ -106233,6 +106252,80 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
   ENDMETHOD.
 ENDCLASS.
 
+CLASS zcl_abapgit_object_pdac IMPLEMENTATION.
+  METHOD get_field_rules.
+
+    ri_rules = zcl_abapgit_field_rules=>create( ).
+
+    add_hrs_audit_rules( ii_rules = ri_rules
+                         iv_table = 'HRS1000' ).
+    add_hrs_audit_rules( ii_rules = ri_rules
+                         iv_table = 'HRS1002' ).
+    add_hrs_audit_rules( ii_rules = ri_rules
+                         iv_table = 'HRS1203' ).
+    add_hrs_audit_rules( ii_rules = ri_rules
+                         iv_table = 'HRS1210' ).
+    add_hrs_audit_rules( ii_rules = ri_rules
+                         iv_table = 'HRS1211' ).
+
+  ENDMETHOD.
+  METHOD zif_abapgit_object~changed_by.
+
+* Standard rules have no HRS1201, the rule definition (HRS1203) holds the last change
+    SELECT SINGLE uname FROM hrs1203 INTO rv_user
+      WHERE otype = ms_objkey-otype AND
+            objid = ms_objkey-objid.
+    IF sy-subrc <> 0 OR rv_user IS INITIAL.
+      rv_user = c_user_unknown.
+    ENDIF.
+
+  ENDMETHOD.
+  METHOD zif_abapgit_object~delete.
+
+    record_deletion( iv_package   = iv_package
+                     iv_transport = iv_transport ).
+
+    delete_client_data( ).
+
+*   Container element index, not part of the transport object
+    DELETE FROM swdscntidx
+      WHERE otype = ms_objkey-otype
+        AND objid = ms_objkey-objid.
+
+    delete_tables( ).
+
+    delete_tadir_if_local( iv_package ).
+
+    refresh_buffers( ).
+
+  ENDMETHOD.
+  METHOD zif_abapgit_object~deserialize.
+
+*   Container element index, not part of the transport object: drop rows of the old container
+    DELETE FROM swdscntidx
+      WHERE otype = ms_objkey-otype
+        AND objid = ms_objkey-objid.
+
+    get_generic( )->deserialize(
+      iv_package   = iv_package
+      io_xml       = io_xml
+      iv_transport = iv_transport ).
+
+    refresh_buffers( ).
+
+  ENDMETHOD.
+  METHOD zif_abapgit_object~exists.
+
+    rv_bool = get_generic( )->exists( ).
+
+  ENDMETHOD.
+  METHOD zif_abapgit_object~serialize.
+
+    get_generic( )->serialize( io_xml ).
+
+  ENDMETHOD.
+ENDCLASS.
+
 CLASS zcl_abapgit_object_para IMPLEMENTATION.
   METHOD unlock.
 
@@ -144141,9 +144234,13 @@ CLASS zcl_abapgit_file_deserialize IMPLEMENTATION.
         WHEN 'SRVB'.
           lt_requires = lt_items.
           DELETE lt_requires WHERE obj_type <> 'SRVD'.
+        WHEN 'PDTS'.
+          lt_requires = lt_items.
+          DELETE lt_requires WHERE obj_type <> 'PDAC'.
         WHEN 'PDWS'.
           lt_requires = lt_items.
-          DELETE lt_requires WHERE obj_type <> 'PDTS'
+          DELETE lt_requires WHERE obj_type <> 'PDAC'
+            AND obj_type <> 'PDTS'
             AND obj_type <> 'CLAS'
             AND obj_type <> 'INTF'
             AND obj_type <> 'SOBJ'.
@@ -165390,8 +165487,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-23T16:42:38.880Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T16:42:38.880Z`.
+* abapmerge 0.16.10 - 2026-12-23T16:58:45.805Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T16:58:45.805Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
