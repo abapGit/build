@@ -106174,17 +106174,10 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
   ENDMETHOD.
   METHOD zif_abapgit_object~delete.
 
-    CALL FUNCTION 'RH_HRS_DELETE_HRP_CLEAN_UP'
-      EXPORTING
-        act_otype    = ms_objkey-otype
-        act_objid    = ms_objkey-objid
-        commit_flg   = abap_false
-      EXCEPTIONS
-        no_authority = 1
-        OTHERS       = 2.
-    IF sy-subrc <> 0.
-      zcx_abapgit_exception=>raise_t100( ).
-    ENDIF.
+    record_deletion( iv_package   = iv_package
+                     iv_transport = iv_transport ).
+
+    delete_client_data( ).
 
     DELETE FROM hrs1000 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
     DELETE FROM hrs1002 WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
@@ -106204,15 +106197,7 @@ CLASS zcl_abapgit_object_pdts IMPLEMENTATION.
     DELETE FROM swdscntidx WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
     DELETE FROM hrsobject WHERE otype = ms_objkey-otype AND objid = ms_objkey-objid.
 
-    zcl_abapgit_factory=>get_cts_api( )->insert_transport_object(
-      iv_object    = ms_item-obj_type
-      iv_obj_name  = ms_item-obj_name
-      iv_package   = iv_package
-      iv_transport = iv_transport
-      iv_language  = mv_language
-      iv_mode      = zif_abapgit_cts_api=>c_transport_mode-delete ).
-
-    tadir_delete( ).
+    delete_tadir_if_local( iv_package ).
 
     refresh_buffers( ).
 
@@ -165888,8 +165873,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-23T21:52:06.232Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-23T21:52:06.232Z`.
+* abapmerge 0.16.10 - 2026-12-26T21:02:33.955Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-26T21:02:33.955Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
