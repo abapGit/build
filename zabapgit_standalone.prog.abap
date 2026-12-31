@@ -27465,27 +27465,26 @@ CLASS zcl_abapgit_gui_page_code_insp DEFINITION
 
     CLASS-METHODS create
       IMPORTING
-        ii_repo                  TYPE REF TO zif_abapgit_repo
-        io_stage                 TYPE REF TO zcl_abapgit_stage OPTIONAL
-        iv_check_variant         TYPE sci_chkv OPTIONAL
-        iv_raise_when_no_results TYPE abap_bool DEFAULT abap_false
-        iv_followup_action       TYPE string DEFAULT c_actions-stage
-        iv_changed_by            TYPE syuname OPTIONAL
-        ii_obj_filter            TYPE REF TO zif_abapgit_object_filter OPTIONAL
+        ii_repo                 TYPE REF TO zif_abapgit_repo
+        io_stage                TYPE REF TO zcl_abapgit_stage OPTIONAL
+        iv_check_variant        TYPE sci_chkv OPTIONAL
+        iv_skip_when_no_results TYPE abap_bool DEFAULT abap_false
+        iv_followup_action      TYPE string DEFAULT c_actions-stage
+        iv_changed_by           TYPE syuname OPTIONAL
+        ii_obj_filter           TYPE REF TO zif_abapgit_object_filter OPTIONAL
       RETURNING
-        VALUE(ri_page)           TYPE REF TO zif_abapgit_gui_renderable
+        VALUE(ri_page)          TYPE REF TO zif_abapgit_gui_renderable
       RAISING
         zcx_abapgit_exception.
 
     METHODS constructor
       IMPORTING
-        ii_repo                  TYPE REF TO zif_abapgit_repo
-        io_stage                 TYPE REF TO zcl_abapgit_stage OPTIONAL
-        iv_check_variant         TYPE sci_chkv OPTIONAL
-        iv_raise_when_no_results TYPE abap_bool DEFAULT abap_false
-        iv_followup_action       TYPE string DEFAULT c_actions-stage
-        iv_changed_by            TYPE syuname OPTIONAL
-        ii_obj_filter            TYPE REF TO zif_abapgit_object_filter OPTIONAL
+        ii_repo            TYPE REF TO zif_abapgit_repo
+        io_stage           TYPE REF TO zcl_abapgit_stage OPTIONAL
+        iv_check_variant   TYPE sci_chkv OPTIONAL
+        iv_followup_action TYPE string DEFAULT c_actions-stage
+        iv_changed_by      TYPE syuname OPTIONAL
+        ii_obj_filter      TYPE REF TO zif_abapgit_object_filter OPTIONAL
       RAISING
         zcx_abapgit_exception.
 
@@ -45619,16 +45618,14 @@ CLASS zcl_abapgit_gui_router IMPLEMENTATION.
 
     IF li_repo->get_local_settings( )-code_inspector_check_variant IS NOT INITIAL.
 
-      TRY.
-          ri_page = zcl_abapgit_gui_page_code_insp=>create(
-            ii_repo                  = li_repo
-            iv_raise_when_no_results = abap_true
-            iv_followup_action       = zcl_abapgit_gui_page_codi_base=>c_actions-patch
-            iv_changed_by            = lv_user ).
-
-        CATCH zcx_abapgit_exception.
-          lv_sci_result = zif_abapgit_definitions=>c_sci_result-passed.
-      ENDTRY.
+      ri_page = zcl_abapgit_gui_page_code_insp=>create(
+        ii_repo                  = li_repo
+        iv_skip_when_no_results  = abap_true
+        iv_followup_action       = zcl_abapgit_gui_page_codi_base=>c_actions-patch
+        iv_changed_by            = lv_user ).
+      IF ri_page IS INITIAL.
+        lv_sci_result = zif_abapgit_definitions=>c_sci_result-passed.
+      ENDIF.
 
     ENDIF.
 
@@ -45677,16 +45674,14 @@ CLASS zcl_abapgit_gui_router IMPLEMENTATION.
 
     IF li_repo->get_local_settings( )-code_inspector_check_variant IS NOT INITIAL.
 
-      TRY.
-          ri_page = zcl_abapgit_gui_page_code_insp=>create(
-            ii_repo                  = li_repo
-            iv_raise_when_no_results = abap_true
-            iv_changed_by            = lv_user
-            ii_obj_filter            = ii_obj_filter ).
-
-        CATCH zcx_abapgit_exception.
-          lv_sci_result = zif_abapgit_definitions=>c_sci_result-passed.
-      ENDTRY.
+      ri_page = zcl_abapgit_gui_page_code_insp=>create(
+        ii_repo                  = li_repo
+        iv_skip_when_no_results  = abap_true
+        iv_changed_by            = lv_user
+        ii_obj_filter            = ii_obj_filter ).
+      IF ri_page IS INITIAL.
+        lv_sci_result = zif_abapgit_definitions=>c_sci_result-passed.
+      ENDIF.
 
     ENDIF.
 
@@ -61323,10 +61318,6 @@ CLASS zcl_abapgit_gui_page_code_insp IMPLEMENTATION.
     determine_check_variant( ).
     run_code_inspector( ).
 
-    IF mt_result IS INITIAL AND iv_raise_when_no_results = abap_true.
-      zcx_abapgit_exception=>raise( 'No results' ).
-    ENDIF.
-
   ENDMETHOD.
   METHOD create.
 
@@ -61337,10 +61328,13 @@ CLASS zcl_abapgit_gui_page_code_insp IMPLEMENTATION.
         ii_repo                  = ii_repo
         io_stage                 = io_stage
         iv_check_variant         = iv_check_variant
-        iv_raise_when_no_results = iv_raise_when_no_results
         iv_followup_action       = iv_followup_action
         iv_changed_by            = iv_changed_by
         ii_obj_filter            = ii_obj_filter.
+
+    IF iv_skip_when_no_results = abap_true AND lo_component->mt_result IS INITIAL.
+      RETURN.
+    ENDIF.
 
     ri_page = zcl_abapgit_gui_page_hoc=>create( lo_component ).
 
@@ -151988,6 +151982,11 @@ CLASS zcl_abapgit_code_inspector IMPLEMENTATION.
 
     FIELD-SYMBOLS <ls_code_inspector> LIKE LINE OF gt_code_inspector.
 
+    IF ii_code_inspector IS NOT BOUND.
+      DELETE TABLE gt_code_inspector WITH TABLE KEY package = iv_package.
+      RETURN.
+    ENDIF.
+
     READ TABLE gt_code_inspector ASSIGNING <ls_code_inspector> WITH TABLE KEY package = iv_package.
     IF sy-subrc <> 0.
       ls_code_inspector-package = iv_package.
@@ -152051,12 +152050,19 @@ CLASS zcl_abapgit_code_inspector IMPLEMENTATION.
           lo_timer   TYPE REF TO zcl_abapgit_timer,
           lx_error   TYPE REF TO zcx_abapgit_exception.
 
+    IF iv_save = abap_true.
+      CLEAR mv_success.
+    ENDIF.
+
     TRY.
         lo_set = create_objectset( ).
 
         lv_count = lines( lo_set->iobjlst-objects ).
         IF lv_count = 0.
           " no objects, nothing to check
+          IF iv_save = abap_true.
+            mv_success = abap_true.
+          ENDIF.
           RETURN.
         ENDIF.
 
@@ -165899,8 +165905,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2026-12-31T14:13:09.947Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-31T14:13:09.947Z`.
+* abapmerge 0.16.10 - 2026-12-31T14:38:31.231Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2026-12-31T14:38:31.231Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
