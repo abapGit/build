@@ -7862,7 +7862,7 @@ ENDINTERFACE.
 INTERFACE zif_abapgit_version.
 
   CONSTANTS c_xml_version TYPE string VALUE 'v1.0.0' ##NO_TEXT.
-  CONSTANTS c_abap_version TYPE string VALUE '1.134.0' ##NO_TEXT.
+  CONSTANTS c_abap_version TYPE string VALUE '1.135.0' ##NO_TEXT.
 
 ENDINTERFACE.
 
@@ -165905,8 +165905,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2027-01-01T11:03:06.532Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2027-01-01T11:03:06.532Z`.
+* abapmerge 0.16.10 - 2027-01-01T16:17:34.437Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2027-01-01T16:17:34.437Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
