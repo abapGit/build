@@ -136902,32 +136902,36 @@ CLASS zcl_abapgit_oo_class IMPLEMENTATION.
 
 * protected
     lt_source = lo_scanner->get_protected_section_source( ).
-    IF lt_source IS NOT INITIAL.
-      lv_program = cl_oo_classname_service=>get_prosec_name( is_key-clsname ).
-      lv_updated = update_report( iv_program = lv_program
-                                  iv_package = iv_package
-                                  iv_version = iv_version
-                                  it_source  = lt_source ).
-      IF lv_updated = abap_true.
-        update_meta( iv_name     = is_key-clsname
-                     iv_exposure = seoc_exposure_protected
-                     it_source   = lt_source ).
-      ENDIF.
+    IF lt_source IS INITIAL.
+      " Section removed from source, write empty section to clear existing include and metadata
+      APPEND '  PROTECTED SECTION.' TO lt_source.
+    ENDIF.
+    lv_program = cl_oo_classname_service=>get_prosec_name( is_key-clsname ).
+    lv_updated = update_report( iv_program = lv_program
+                                iv_package = iv_package
+                                iv_version = iv_version
+                                it_source  = lt_source ).
+    IF lv_updated = abap_true.
+      update_meta( iv_name     = is_key-clsname
+                   iv_exposure = seoc_exposure_protected
+                   it_source   = lt_source ).
     ENDIF.
 
 * private
     lt_source = lo_scanner->get_private_section_source( ).
-    IF lt_source IS NOT INITIAL.
-      lv_program = cl_oo_classname_service=>get_prisec_name( is_key-clsname ).
-      lv_updated = update_report( iv_program = lv_program
-                                  iv_package = iv_package
-                                  iv_version = iv_version
-                                  it_source  = lt_source ).
-      IF lv_updated = abap_true.
-        update_meta( iv_name     = is_key-clsname
-                     iv_exposure = seoc_exposure_private
-                     it_source   = lt_source ).
-      ENDIF.
+    IF lt_source IS INITIAL.
+      " Section removed from source, write empty section to clear existing include and metadata
+      APPEND '  PRIVATE SECTION.' TO lt_source.
+    ENDIF.
+    lv_program = cl_oo_classname_service=>get_prisec_name( is_key-clsname ).
+    lv_updated = update_report( iv_program = lv_program
+                                iv_package = iv_package
+                                iv_version = iv_version
+                                it_source  = lt_source ).
+    IF lv_updated = abap_true.
+      update_meta( iv_name     = is_key-clsname
+                   iv_exposure = seoc_exposure_private
+                   it_source   = lt_source ).
     ENDIF.
 
 * methods
@@ -165905,8 +165909,8 @@ AT SELECTION-SCREEN.
 
 ****************************************************
 INTERFACE lif_abapmerge_marker.
-* abapmerge 0.16.10 - 2027-01-01T16:17:34.437Z
-  CONSTANTS c_merge_timestamp TYPE string VALUE `2027-01-01T16:17:34.437Z`.
+* abapmerge 0.16.10 - 2027-01-01T16:37:58.605Z
+  CONSTANTS c_merge_timestamp TYPE string VALUE `2027-01-01T16:37:58.605Z`.
   CONSTANTS c_abapmerge_version TYPE string VALUE `0.16.10`.
 ENDINTERFACE.
 ****************************************************
